@@ -1,0 +1,69 @@
+# opencodex — frontend agent instructions
+
+Next.js 16 App Router frontend for OpenCodex Talent Hub. Root workspace context: `../AGENTS.md`.
+
+## Stack
+
+- Next.js `16.1.6`, React `19.2.3`, TypeScript strict, Tailwind CSS 4 (`@tailwindcss/postcss`).
+- UI: local components in `components/`, `lucide-react`, `next-themes`, `react-markdown` + `remark-gfm`.
+- No data library, no form library, no test runner.
+- Node `>=20.9.0`.
+
+## Commands
+
+```bash
+pnpm dev      # http://localhost:3000
+pnpm build    # full type check + production build
+pnpm lint
+```
+
+There is no `test` and no `typecheck` script. Do not add them as part of an unrelated task.
+
+## Structure
+
+| Path | Purpose |
+|---|---|
+| `app/` | Routes, layout, metadata, sitemap/robots |
+| `components/layout/` | Navbar, Footer, shell |
+| `components/ui/` | Buttons, badges, markdown renderer, primitives |
+| `components/explore/` | Filter sidebar and developer grid |
+| `components/providers/` | `AuthContext`, theme provider |
+| `lib/api/` | HTTP client and per-domain services |
+| `lib/types.ts` | UI domain types |
+| `lib/mock-actions.ts` | Server-side data helpers (misleading name) |
+| `lib/data.ts` | Dead mock data — do not import |
+
+## Conventions
+
+- Tabs for indentation in `lib/` and `components/`; match the file you touch.
+- Import alias `@/*`.
+- Default to Server Components. Add `"use client"` only for state, effects, browser APIs or event handlers.
+- All HTTP goes through `lib/api/client.ts` → `fetchApi`. Never call `fetch` directly in a component or page, and never hardcode the API base URL.
+- Add one function per endpoint in the matching `lib/api/*.service.ts`; keep DTO mapping in `lib/api/types.ts`.
+- Enum display mapping lives in the frontend (`SENIORITY_MAP`, `STATUS_MAP`). The wire format is uppercase.
+- Styling: Tailwind utilities plus the design tokens in `app/globals.css`. Reuse existing utility classes; avoid adding new large inline-style objects.
+- Metadata: every public route should have a title/description. Do not remove `generateMetadata` from `/p/[username]`.
+- Accessibility: interactive elements must be real buttons/links; add `aria-pressed` for toggles.
+
+## Auth
+
+- Token key: `localStorage["oct_token"]`. Do not introduce a second storage key.
+- `AuthContext` decodes the JWT payload without verifying the signature; never treat that decode as authorization.
+- Route protection is client-side only (`dashboard`, `admin`). Do not claim server-side protection exists.
+
+## Known gotchas
+
+- `lib/mock-actions.ts` catches every error and returns empty data. An API failure renders as “no developers”. Do not add new callers; prefer surfacing errors.
+- `/dashboard` loads the own profile with `GET /developer?limit=50` and matches the JWT `sub`. There is no `GET /developer/me` yet.
+- `/dashboard` sends `avatarStyle`, which the API currently rejects with 400 (`UpdateDeveloperDto` + `forbidNonWhitelisted`). Do not “fix” it by removing the field silently; the contract fix is tracked in `../ROADMAP.md` B-API-01.
+- `remote` and `language` filters are sent by the UI but dropped by `developer.service.ts`.
+- `/p/[username]` fetches the README from `raw.githubusercontent.com` (only `main`, no timeout).
+- `app/robots.ts` disallows `"/dashboard/"` (trailing slash); the real route is `/dashboard`.
+- `/og-image.png` is referenced but missing from `public/`.
+
+## Change discipline
+
+- Touch only what the task asks. Do not “clean up” dead code, dependencies, or formatting in unrelated files.
+- Do not add dependencies while both lockfiles are tracked (see root `AGENTS.md`).
+- Any change to an API call requires the matching API capability to exist first, or an explicit note that it is blocked on the API.
+- Verification for this repo: `pnpm lint` + `pnpm build`, plus a manual check of the affected route(s). Report the exact commands and results.
