@@ -2,10 +2,24 @@
 
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Sun, Moon, Menu, X, Code2, LogIn, User, Shield } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthContext";
+
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
+// Avoids a theme hydration mismatch: the server renders the placeholder and the
+// client switches to the real toggle after hydration, same as the old effect.
+function useHydrated() {
+	return useSyncExternalStore(
+		emptySubscribe,
+		getClientSnapshot,
+		getServerSnapshot,
+	);
+}
 
 const NAV_LINKS = [
 	{ href: "/", label: "Home" },
@@ -15,9 +29,8 @@ const NAV_LINKS = [
 ];
 
 function ThemeToggle() {
-	const { theme, setTheme, resolvedTheme } = useTheme();
-	const [mounted, setMounted] = useState(false);
-	useEffect(() => setMounted(true), []);
+	const { setTheme, resolvedTheme } = useTheme();
+	const mounted = useHydrated();
 
 	if (!mounted) return <div style={{ width: 36, height: 36 }} />;
 

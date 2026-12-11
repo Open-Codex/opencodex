@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Code2, Github, ArrowRight, AlertCircle } from "lucide-react";
+import { Code2, ArrowRight, AlertCircle } from "lucide-react";
 import { AuthService } from "@/lib/api/auth.service";
 import { useAuth } from "@/components/providers/AuthContext";
 

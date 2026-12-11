@@ -21,6 +21,11 @@ import { DeveloperService } from "@/lib/api/developer.service";
 import { ProjectService } from "@/lib/api/project.service";
 import { SkillService } from "@/lib/api/skill.service";
 import { fetchApi } from "@/lib/api/client";
+import type {
+	ApiDeveloper,
+	ApiPaginatedResponse,
+	ApiSkill,
+} from "@/lib/api/types";
 
 const SENIORITIES = ["Junior", "Mid", "Senior", "Staff", "Lead", "Principal"];
 const ROLES = [
@@ -91,14 +96,16 @@ export default function DashboardPage() {
 			if (!tokenRaw) return;
 			const payload = JSON.parse(atob(tokenRaw.split(".")[1]));
 
-			const json = await fetchApi<any>("/developer?limit=50");
-			const summaryDev = json.data?.find(
-				(d: { id: string }) => d.id === payload.sub,
+			const json = await fetchApi<ApiPaginatedResponse>(
+				"/developer?limit=50",
 			);
+			const summaryDev = json.data?.find((d) => d.id === payload.sub);
 
 			if (summaryDev?.username) {
 				// Fetch full profile because the list endpoint might omit social URLs and README
-				const myDev = await fetchApi<any>(`/developer/${summaryDev.username}`);
+				const myDev = await fetchApi<ApiDeveloper>(
+					`/developer/${summaryDev.username}`,
+				);
 
 				setForm({
 					name: myDev.name ?? "",
@@ -151,7 +158,7 @@ export default function DashboardPage() {
 
 			// Load all available skills
 			try {
-				const allSkillsRaw = await fetchApi<any[]>("/skill");
+				const allSkillsRaw = await fetchApi<ApiSkill[]>("/skill");
 				setAvailableSkills(
 					allSkillsRaw.map((s) => ({
 						name: s.name,
@@ -170,6 +177,9 @@ export default function DashboardPage() {
 	}, [user]);
 
 	useEffect(() => {
+		// Data loading after auth resolves; loadProfile sets the loading flag
+		// synchronously before awaiting, which is intentional.
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- fetch in effect; no data layer until the test setup lands
 		if (user) loadProfile();
 	}, [user, loadProfile]);
 

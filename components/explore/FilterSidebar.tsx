@@ -7,7 +7,6 @@ import {
   ALL_ROLES,
   ALL_SENIORITIES,
   ALL_AVAILABILITIES,
-  ALL_STACKS,
 } from "@/lib/mock-actions";
 
 function FilterGroup({
@@ -51,11 +50,7 @@ function FilterGroup({
   );
 }
 
-interface FilterSidebarProps {
-  onClose?: () => void;
-}
-
-export function FilterSidebar({ onClose }: FilterSidebarProps) {
+export function FilterSidebar() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -81,10 +76,10 @@ export function FilterSidebar({ onClose }: FilterSidebarProps) {
 
   const toggleFilter = useCallback(
     (key: string, value: string) => {
-      const current = get(key);
+      const current = searchParams.get(key) ?? "";
       setFilter(key, current === value ? "" : value);
     },
-    [get, setFilter]
+    [searchParams, setFilter]
   );
 
   const clearAll = () => {

@@ -48,8 +48,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Hydrate from localStorage on mount
+  // Hydrate from localStorage on mount. Reading the stored token during render
+  // would render the logged-in UI on the client while the server rendered the
+  // logged-out shell, producing a hydration mismatch.
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time hydration from localStorage after mount; reading it during render would mismatch SSR */
     const stored = localStorage.getItem("oct_token");
     if (stored) {
       const decoded = decodeJwtPayload(stored);
@@ -61,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     setIsLoading(false);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   const login = useCallback((newToken: string) => {
