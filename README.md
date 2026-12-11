@@ -32,7 +32,7 @@
 ## Requirements
 
 - **Node.js `>=20.9.0`** (required by Next.js 16).
-- **pnpm 11** (the repository contains both `pnpm-lock.yaml` and `package-lock.json`; the installed workspace uses pnpm — see `../ROADMAP.md` R-T02).
+- **pnpm 11** (the repository still tracks `package-lock.json`; `pnpm-lock.yaml` exists locally but is untracked. Consolidating the package manager is tracked in `../ROADMAP.md` R-T02).
 - The API running locally on port `5000` for full functionality.
 
 ## Getting started
