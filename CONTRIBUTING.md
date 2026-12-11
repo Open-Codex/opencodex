@@ -8,8 +8,8 @@ in the workspace `ROADMAP.md`.
 
 - Every change starts as a GitHub issue, using the bug or feature template.
 - One repository per pull request. Contract changes land in `talent-api` first, then here.
-- Do not add dependencies or move lockfiles inside an unrelated pull request; the pnpm
-  migration is tracked in ROADMAP Fase 0.
+- Do not add dependencies or move lockfiles inside an unrelated pull request; pnpm is
+  the only package manager and `pnpm-lock.yaml` is the only lockfile.
 
 ## Workflow
 
@@ -32,14 +32,14 @@ Titles, descriptions and commit messages are in English, with no AI attribution.
 ## Verification
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm lint
+pnpm typecheck
 pnpm build
 ```
 
-There is no test runner and no `typecheck` script yet; both are tracked in ROADMAP
-Fase 0. `pnpm build` is the full type check today. For UI changes, also check the
-affected route in the browser.
+There is no test runner yet; it arrives with ROADMAP Fase 0, Paso 14. For UI
+changes, also check the affected route in the browser.
 
 ## Code of conduct
 

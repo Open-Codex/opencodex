@@ -12,12 +12,14 @@ Next.js 16 App Router frontend for OpenCodex Talent Hub. Root workspace context:
 ## Commands
 
 ```bash
-pnpm dev      # http://localhost:3000
-pnpm build    # full type check + production build
+pnpm dev       # http://localhost:3000
+pnpm build     # production build
+pnpm typecheck # tsc --noEmit
 pnpm lint
 ```
 
-There is no `test` and no `typecheck` script. Do not add them as part of an unrelated task.
+There is no `test` script yet; it arrives with ROADMAP Step 14. Do not add a test
+runner as part of an unrelated task.
 
 ## Structure
 
@@ -64,6 +66,6 @@ There is no `test` and no `typecheck` script. Do not add them as part of an unre
 ## Change discipline
 
 - Touch only what the task asks. Do not “clean up” dead code, dependencies, or formatting in unrelated files.
-- Do not add dependencies while both lockfiles are tracked (see root `AGENTS.md`).
+- pnpm is the only package manager: keep `pnpm-lock.yaml` as the single tracked lockfile and never commit `package-lock.json`, `yarn.lock` or `bun.lock`. Vercel picks the package manager from the lockfile, so an extra one silently changes the deployment install. See root `AGENTS.md`.
 - Any change to an API call requires the matching API capability to exist first, or an explicit note that it is blocked on the API.
-- Verification for this repo: `pnpm lint` + `pnpm build`, plus a manual check of the affected route(s). Report the exact commands and results.
+- Verification for this repo: `pnpm typecheck` + `pnpm build`, plus a manual check of the affected route(s). `pnpm lint` is red until ROADMAP Step 5. Report the exact commands and results.
