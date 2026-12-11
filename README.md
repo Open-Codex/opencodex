@@ -1,96 +1,147 @@
 # OpenCodex Talent
 
 <div align="center">
-  <h3>The premier open-source platform for discovering world-class developers.</h3>
-  <p>A beautifully designed full-stack platform where developers can showcase their skills, projects, and availability to recruiters and collaborators worldwide.</p>
+  <h3>The open-source platform for developer identity and talent discovery.</h3>
+  <p>Developers build a structured professional profile — skills, projects, seniority and public pages — and share one URL that actually represents what they can build.</p>
 </div>
 
 ---
 
-## 🚀 Features
+## Features
 
-- **Public Developer Profiles**: Shareable profile URLs (`/p/username`) with detailed experience, skills, and open-source project portfolios.
-- **Dynamic Exploration**: Advanced filtering by tech stack, seniority, location, and remote availability.
-- **Private Dashboard**: Complete profile and project management interface.
-- **Admin Panel**: Role-based access control (RBAC) specifically tailored for cataloging and grouping new platform skills.
-- **SEO Optimized**: Fully automated, dynamic XML sitemaps highlighting featured developers.
-- **Responsive & Accessible**: Mobile-first design adopting glassmorphism aesthetics and dark mode integration.
+- **Public developer profiles** at `/p/[username]` with skills, projects, seniority, availability and social links.
+- **Explore directory** with filters for stack, seniority, location and availability.
+- **Private dashboard** for profile, skills and project management.
+- **Admin panel** for the global skill catalogue (RBAC: `ADMIN` only).
+- **JWT authentication** with register/login and client-side session hydration.
+- **Geometric avatars** generated from a seed — no image uploads.
+- **SEO**: metadata templates, dynamic sitemap of featured profiles, robots rules.
 
-## 🛠 Tech Stack
+## Tech stack
 
-### Frontend (User Interface)
-- **Framework**: [Next.js 16+ (App Router)](https://nextjs.org/)
-- **Language**: TypeScript
-- **Styling**: Tailwind with CSS Modules and global variables
-- **Icons**: [Lucide React](https://lucide.dev/)
-- **Theme**: `next-themes` (Dark/Light mode support)
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16.1.6 (App Router, Server Components) |
+| UI | React 19.2.3, TypeScript 5 (strict), Tailwind CSS 4 |
+| Components | Local UI kit, `lucide-react`, `next-themes` |
+| Content | `react-markdown` + `remark-gfm` for profile READMEs |
+| Data | Native `fetch` wrapper in `lib/api/` (no client data library) |
+| Backend | [OpenCodex Talent API](https://github.com/Open-Codex/talent-api) (NestJS + Prisma) |
+| Deploy | Vercel |
 
-### Backend (API & Database)
-- **Framework**: [NestJS 10+](https://nestjs.com/)
-- **Database**: PostgreSQL
-- **ORM**: [Prisma](https://www.prisma.io/)
-- **Authentication**: JWT (JSON Web Tokens)
-- **Validation**: `class-validator` & `class-transformer`
+## Requirements
 
-*(For detailed backend documentation, see OpenCodex Repositories)*
+- **Node.js `>=20.9.0`** (required by Next.js 16).
+- **pnpm 11** (the repository still tracks `package-lock.json`; `pnpm-lock.yaml` exists locally but is untracked. Consolidating the package manager is tracked in `../ROADMAP.md` R-T02).
+- The API running locally on port `5000` for full functionality.
 
----
+## Getting started
 
-## 🏗 Modular API Architecture
+```bash
+git clone https://github.com/Open-Codex/opencodex.git
+cd opencodex
+pnpm install
+```
 
-The frontend integrates with the NestJS API via a scalable, zero-dependency, modular service pattern located in `lib/api/`:
+Create `.env.local`:
 
-- `client.ts` — Core `fetch` wrapper handling Authorization headers implicitly.
-- `auth.service.ts` — Handles login and registration.
-- `developer.service.ts` — Handles fetching developer profiles, paginated search, and profile updates.
-- `project.service.ts` — Handles standard CRUD operations for portfolios.
-- `skill.service.ts` — Handles skill catalogue, assignment, and admin creation capabilities.
+```env
+# Used by client components
+NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
 
-## ⚙️ Getting Started
+# Used by server components (sitemap, server data fetching)
+API_URL=http://localhost:5000/api/v1
+```
 
-### Prerequisites
-- **Node.js**: v18 or newer
-- **npm** or **yarn**
-- The NestJS backend running locally (typically on port 5000).
+Run the development server:
 
-### Standard Installation
+```bash
+pnpm dev
+```
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/Open-Codex/opencodex.git
-   cd opencodex
-   ```
+Open [http://localhost:3000](http://localhost:3000).
 
-2. **Install frontend dependencies**
-   ```bash
-   npm install
-   ```
+The API must be running at `http://localhost:5000/api/v1`. The deployed API only accepts `https://opencodex.app` as a CORS origin, so the local frontend cannot call `api.opencodex.app` directly.
 
-3. **Configure Environment Variables**
-   Create a `.env.local` file in the root directory:
-   ```env
-   # Used by Client components
-   NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+## Scripts
 
-   # Used by Server components (e.g. dynamic sitemaps)
-   API_URL=http://localhost:5000/api/v1
-   ```
+| Script | Description |
+|---|---|
+| `pnpm dev` | Development server with hot reload |
+| `pnpm build` | Production build (also the only full type check) |
+| `pnpm start` | Serve the production build |
+| `pnpm lint` | ESLint (flat config, `next/core-web-vitals`) |
 
-4. **Run the development server**
-   ```bash
-   npm run dev
-   ```
+There is no test runner and no separate `typecheck` script yet.
 
-5. **Open** [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project structure
 
-## 🤝 Contributing
-OpenCodex Talent is completely open-source. We welcome contributions from developers of all skill levels! 
+```text
+app/                     App Router routes, layout, metadata, sitemap, robots
+  p/[username]/          Public developer profile
+  dashboard/             Authenticated profile, skills and projects
+  admin/                 Skill catalogue administration
+components/
+  layout/                Navbar, Footer
+  explore/               Filter sidebar, developer grid
+  ui/                    Buttons, badges, markdown renderer
+  providers/             AuthContext, theme provider
+lib/
+  api/                   fetch wrapper and per-domain services
+  types.ts               UI domain types
+  mock-actions.ts        Server-side data helpers
+public/                  Static assets
+```
 
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+## API integration
 
-## 📄 License
-Distributed under the MIT License. See `LICENSE` for more information.
+All HTTP calls go through `lib/api/client.ts`:
+
+- Base URL from `NEXT_PUBLIC_API_URL`.
+- JSON headers plus `Authorization: Bearer <token>` when a session exists.
+- `204 No Content` resolves to `undefined`.
+- Non-2xx responses throw `ApiError(status, message, body)`.
+
+Services in `lib/api/`:
+
+| Service | Responsibility |
+|---|---|
+| `auth.service.ts` | Login and registration |
+| `developer.service.ts` | Paginated directory, profile by username, featured, own-profile update |
+| `project.service.ts` | Project CRUD |
+| `skill.service.ts` | Catalogue, self-assignment, admin creation |
+
+Response mapping lives in `lib/api/types.ts` (uppercase API enums → UI labels).
+
+> **Auth note:** the JWT is stored in `localStorage["oct_token"]` and route protection is client-side only. Do not treat it as server-enforced authorization.
+
+## Known limitations
+
+Tracked with evidence in [`../architecture.md`](../architecture.md) §10 and planned in [`../ROADMAP.md`](../ROADMAP.md):
+
+- Saving the profile currently fails with 400 because `avatarStyle` is not accepted by the API DTO.
+- The dashboard loads the own profile by scanning the first 50 developers (no `GET /developer/me`).
+- `remote` and `language` filters are displayed but not sent to the API.
+- No automated tests, no CI, no `error.tsx`/`loading.tsx`.
+- `lib/data.ts` is dead mock data.
+
+## Related repositories and docs
+
+- API: [Open-Codex/talent-api](https://github.com/Open-Codex/talent-api)
+- Product definition: [`../OPENCODEX.md`](../OPENCODEX.md)
+- Architecture: [`../architecture.md`](../architecture.md)
+- Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
+- Agent instructions: [`AGENTS.md`](./AGENTS.md)
+
+## Contributing
+
+1. Fork the repository.
+2. Create a feature branch (`git checkout -b feature/your-feature`).
+3. Use Conventional Commits.
+4. Open a pull request against `main`.
+
+Keep changes scoped: this repository is the frontend only. Contract changes start in the API.
+
+## License
+
+Apache License 2.0. See [`LICENSE`](./LICENSE).
