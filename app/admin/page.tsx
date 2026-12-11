@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthContext";
 import { SkillService, type SkillCategory } from "@/lib/api/skill.service";
 import type { ApiSkill } from "@/lib/api/types";
-import { Plus, Shield, AlertCircle, CheckCircle, Trash2 } from "lucide-react";
+import { Plus, Shield, AlertCircle, CheckCircle } from "lucide-react";
 
 const CATEGORIES: { value: SkillCategory; label: string; color: string }[] = [
   { value: "LANGUAGE",  label: "Language",  color: "#3b82f6" },
@@ -47,6 +47,9 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
+    // Load once the authenticated admin is known; loadSkills sets the loading
+    // flag synchronously before awaiting.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch in effect; no data layer until the test setup lands
     if (user?.systemRole === "ADMIN") loadSkills();
   }, [user, loadSkills]);
 

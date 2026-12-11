@@ -99,7 +99,7 @@ export default async function ProfilePage({ params, searchParams }: ProfilePageP
 			try {
 				const r = await fetch(rawUrl, { next: { revalidate: 3600 } });
 				if (r.ok) projectReadme = await r.text();
-			} catch (e) {
+			} catch {
 				// ignore fetch error
 			}
 		}
