@@ -32,7 +32,7 @@
 ## Requirements
 
 - **Node.js `>=20.9.0`** (required by Next.js 16).
-- **pnpm 11** (the repository still tracks `package-lock.json`; `pnpm-lock.yaml` exists locally but is untracked. Consolidating the package manager is tracked in `../ROADMAP.md` R-T02).
+- **pnpm 11** — the only package manager. `pnpm-lock.yaml` is the single tracked lockfile (`packageManager` in `package.json` pins the version).
 - The API running locally on port `5000` for full functionality.
 
 ## Getting started
@@ -68,11 +68,12 @@ The API must be running at `http://localhost:5000/api/v1`. The deployed API only
 | Script | Description |
 |---|---|
 | `pnpm dev` | Development server with hot reload |
-| `pnpm build` | Production build (also the only full type check) |
+| `pnpm build` | Production build |
 | `pnpm start` | Serve the production build |
 | `pnpm lint` | ESLint (flat config, `next/core-web-vitals`) |
+| `pnpm typecheck` | TypeScript check without emitting (`tsc --noEmit`) |
 
-There is no test runner and no separate `typecheck` script yet.
+There is no test runner yet; it arrives with ROADMAP Step 14.
 
 ## Project structure
 
