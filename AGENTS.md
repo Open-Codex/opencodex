@@ -6,20 +6,29 @@ Next.js 16 App Router frontend for OpenCodex Talent Hub. Root workspace context:
 
 - Next.js `16.1.6`, React `19.2.3`, TypeScript strict, Tailwind CSS 4 (`@tailwindcss/postcss`).
 - UI: local components in `components/`, `lucide-react`, `next-themes`, `react-markdown` + `remark-gfm`.
-- No data library, no form library, no test runner.
-- Node `>=20.9.0`.
+- No data library, no form library.
+- Tests: Vitest + Testing Library (`jsdom` only where the DOM is needed).
+- Node `>=22.22.2`. Node 20 is end of life; Vercel resolves the range to Node 26.x.
 
 ## Commands
 
 ```bash
-pnpm dev       # http://localhost:3000
-pnpm build     # production build
-pnpm typecheck # tsc --noEmit
+pnpm dev            # http://localhost:3000
+pnpm build          # production build
+pnpm typecheck      # tsc --noEmit
 pnpm lint
+pnpm test           # vitest run
+pnpm test:watch
+pnpm test:coverage
 ```
 
-There is no `test` script yet; it arrives with ROADMAP Step 14. Do not add a test
-runner as part of an unrelated task.
+## Tests
+
+- Specs live in `__tests__/` next to the code under test; shared fixtures in `test/fixtures.ts`.
+- `test/setup.ts` loads `@testing-library/jest-dom` and unmounts rendered trees after each test.
+- Import `describe`/`it`/`expect` from `vitest` explicitly: `globals` is off on purpose.
+- The default environment is `node`. Add `// @vitest-environment jsdom` as the first line of a spec that needs the DOM (storage, React rendering).
+- A failing spec makes `pnpm test` exit non-zero; never merge with a red suite.
 
 ## Structure
 
@@ -68,4 +77,4 @@ runner as part of an unrelated task.
 - Touch only what the task asks. Do not “clean up” dead code, dependencies, or formatting in unrelated files.
 - pnpm is the only package manager: keep `pnpm-lock.yaml` as the single tracked lockfile and never commit `package-lock.json`, `yarn.lock` or `bun.lock`. Vercel picks the package manager from the lockfile, so an extra one silently changes the deployment install. See root `AGENTS.md`.
 - Any change to an API call requires the matching API capability to exist first, or an explicit note that it is blocked on the API.
-- Verification for this repo: `pnpm typecheck` + `pnpm build`, plus a manual check of the affected route(s). `pnpm lint` is red until ROADMAP Step 5. Report the exact commands and results.
+- Verification for this repo: `pnpm lint` + `pnpm typecheck` + `pnpm test` + `pnpm build`, plus a manual check of the affected route(s). Report the exact commands and results.
