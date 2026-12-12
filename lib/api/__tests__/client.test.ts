@@ -92,6 +92,19 @@ describe("fetchApi", () => {
 		expect(init?.method).toBe("POST");
 	});
 
+	it("returns the parsed JSON body on success", async () => {
+		const body = { access_token: "signed-token" };
+		const fetchMock = vi.fn<typeof globalThis.fetch>();
+		fetchMock.mockResolvedValue(mockResponse(200, body));
+		vi.stubGlobal("fetch", fetchMock);
+
+		const { fetchApi } = await loadClient();
+
+		await expect(
+			fetchApi<{ access_token: string }>("/auth/login"),
+		).resolves.toEqual(body);
+	});
+
 	it("throws ApiError with status, message and body on failure", async () => {
 		const body = { message: "Invalid credentials", statusCode: 401 };
 		const fetchMock = vi.fn<typeof globalThis.fetch>();

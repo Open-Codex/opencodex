@@ -10,12 +10,22 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
 
 const fetchApiMock = vi.mocked(fetchApi);
 
+/** Query parameters of the single request the service made. */
+function requestedParams(): Record<string, string> {
+	const [endpoint] = fetchApiMock.mock.calls[0];
+	return Object.fromEntries(new URL(endpoint, "http://api.test").searchParams);
+}
+
+function emptyPage() {
+	return { data: [], meta: { total: 0, page: 1, lastPage: 0 } };
+}
+
 describe("DeveloperService.getAll", () => {
 	beforeEach(() => {
 		fetchApiMock.mockReset();
 	});
 
-	it("maps the API pagination into the domain result", async () => {
+	it("forwards the page and maps the API pagination", async () => {
 		fetchApiMock.mockResolvedValue({
 			data: [apiDeveloper()],
 			meta: { total: 42, page: 3, lastPage: 5 },
@@ -23,44 +33,54 @@ describe("DeveloperService.getAll", () => {
 
 		const result = await DeveloperService.getAll({ page: 3, limit: 5 });
 
-		expect(result.total).toBe(42);
-		expect(result.page).toBe(3);
-		expect(result.totalPages).toBe(5);
-		expect(result.data).toHaveLength(1);
+		expect(requestedParams()).toEqual({ page: "3", limit: "5" });
+		expect(result).toMatchObject({ total: 42, page: 3, totalPages: 5 });
 		expect(result.data[0].username).toBe("ada");
 	});
 
 	it("translates display filters to the wire format", async () => {
-		fetchApiMock.mockResolvedValue({
-			data: [],
-			meta: { total: 0, page: 1, lastPage: 0 },
-		});
+		fetchApiMock.mockResolvedValue(emptyPage());
 
 		await DeveloperService.getAll({
 			seniority: "Senior",
 			availability: "available",
 		});
 
-		expect(fetchApiMock).toHaveBeenCalledWith(
-			"/developer?limit=9&seniority=SENIOR&status=AVAILABLE",
-		);
+		expect(requestedParams()).toEqual({
+			limit: "9",
+			seniority: "SENIOR",
+			status: "AVAILABLE",
+		});
 	});
 
 	it("always requests the configured limit", async () => {
-		fetchApiMock.mockResolvedValue({
-			data: [],
-			meta: { total: 0, page: 1, lastPage: 0 },
-		});
+		fetchApiMock.mockResolvedValue(emptyPage());
 
 		await DeveloperService.getAll();
 
-		expect(fetchApiMock).toHaveBeenCalledWith("/developer?limit=9");
+		expect(requestedParams()).toEqual({ limit: "9" });
 	});
 });
 
 describe("DeveloperService.getByUsername", () => {
 	beforeEach(() => {
 		fetchApiMock.mockReset();
+	});
+
+	it("requests the username and maps the profile", async () => {
+		fetchApiMock.mockResolvedValue(
+			apiDeveloper({ username: "ada", email: "ada@example.com" }),
+		);
+
+		const developer = await DeveloperService.getByUsername("ada");
+
+		expect(fetchApiMock).toHaveBeenCalledWith("/developer/ada");
+		expect(developer).toMatchObject({
+			username: "ada",
+			seniority: "Senior",
+			availability: "busy",
+		});
+		expect(developer).not.toHaveProperty("email");
 	});
 
 	it("returns null when the developer does not exist", async () => {

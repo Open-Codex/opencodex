@@ -8,6 +8,9 @@ export default defineConfig({
 	test: {
 		// DOM-free suites opt back in per file with `// @vitest-environment jsdom`.
 		environment: "node",
+		// Vitest defaults this to `!process.env.CI`: a stray `.only` would silently
+		// skip the rest of the suite on a local run. Fail on it everywhere.
+		allowOnly: false,
 		setupFiles: ["./test/setup.ts"],
 		include: ["**/*.test.{ts,tsx}"],
 		// `.next` and `coverage` are build artifacts: never treat them as sources.
