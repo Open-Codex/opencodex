@@ -67,8 +67,9 @@ export function FilterSidebar() {
         params.delete(key);
       }
       params.delete("page");
+      const query = params.toString();
       startTransition(() => {
-        router.push(`${pathname}?${params.toString()}`);
+        router.push(query ? `${pathname}?${query}` : pathname);
       });
     },
     [router, pathname, searchParams]
@@ -167,6 +168,7 @@ export function FilterSidebar() {
           {["TypeScript", "Go", "Rust", "Python", "React"].map((t) => (
             <button
               key={t}
+              aria-pressed={get("stack") === t}
               onClick={() => toggleFilter("stack", t)}
               style={chipStyle(get("stack") === t)}
             >
@@ -182,6 +184,7 @@ export function FilterSidebar() {
           {ALL_SENIORITIES.map((s) => (
             <button
               key={s}
+              aria-pressed={get("seniority") === s}
               onClick={() => toggleFilter("seniority", s)}
               style={chipStyle(get("seniority") === s)}
             >
@@ -197,6 +200,7 @@ export function FilterSidebar() {
           {ALL_ROLES.map((r) => (
             <button
               key={r}
+              aria-pressed={get("role") === r}
               onClick={() => toggleFilter("role", r)}
               style={{
                 ...chipStyle(get("role") === r),
@@ -218,6 +222,7 @@ export function FilterSidebar() {
           {ALL_AVAILABILITIES.map((a) => (
             <button
               key={a}
+              aria-pressed={get("availability") === a}
               onClick={() => toggleFilter("availability", a)}
               style={chipStyle(get("availability") === a)}
             >
@@ -230,6 +235,7 @@ export function FilterSidebar() {
       {/* Remote */}
       <FilterGroup label="Work Mode">
         <button
+          aria-pressed={get("remote") === "true"}
           onClick={() => toggleFilter("remote", "true")}
           style={chipStyle(get("remote") === "true")}
         >
