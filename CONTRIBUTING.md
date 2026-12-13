@@ -35,7 +35,7 @@ requests against it. It is protected against force pushes and deletion.
 
 1. Branch from `main`, commit, and open a pull request against `main`.
 2. Wait for the `Lint, typecheck, tests and build` check to pass.
-3. Squash-merge and delete the feature branch.
+3. Merge the pull request with a merge commit and delete the feature branch.
 
 ### External contributions
 
