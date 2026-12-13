@@ -21,6 +21,37 @@ in the workspace `ROADMAP.md`.
 
 Titles, descriptions and commit messages are in English, with no AI attribution.
 
+## Branch protection and contribution flow
+
+`main` is the production branch and is protected on GitHub. Changes reach it
+only through a pull request with a green CI; direct pushes, force pushes and
+branch deletion are blocked, including for administrators. No approval is
+required: maintainers merge their own pull requests.
+
+`dev` mirrors `main` and is not part of the contribution flow; do not open pull
+requests against it. It is protected against force pushes and deletion.
+
+### Maintainer flow
+
+1. Branch from `main`, commit, and open a pull request against `main`.
+2. Wait for the `Lint, typecheck, tests and build` check to pass.
+3. Squash-merge and delete the feature branch.
+
+### External contributions
+
+Issues are open to everyone. To contribute code without write access:
+
+1. Fork the repository and create a branch in your fork.
+2. Open a pull request against `main` that links the issue with `Closes #N`.
+3. CI runs on the pull request. The first contribution from a new contributor
+   needs a maintainer to approve the workflow run.
+4. A maintainer reviews and merges the pull request. External contributors
+   cannot push to `main` or merge pull requests; they can rewrite their own fork.
+
+If the CI job name changes, update the required status check in the branch
+protection settings; otherwise pull requests wait for a check that no longer
+exists.
+
 ## Pull requests
 
 - Keep them review-sized: around ≤ 400 changed lines. Split larger work into stacked
