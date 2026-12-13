@@ -62,15 +62,19 @@ exists.
 
 ## Verification
 
+Run the same commands CI runs:
+
 ```bash
 pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
+pnpm test
 pnpm build
 ```
 
-There is no test runner yet; it arrives with ROADMAP Fase 0, Paso 14. For UI
-changes, also check the affected route in the browser.
+The build uses dummy API URLs in CI; locally, `.env.local` is enough. For UI changes,
+also check the affected route in the browser. `pnpm test:coverage` shows the V8 coverage
+report if you touch tested logic.
 
 ## Code of conduct
 

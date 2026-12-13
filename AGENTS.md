@@ -8,7 +8,7 @@ Next.js 16 App Router frontend for OpenCodex Talent Hub. Root workspace context:
 - UI: local components in `components/`, `lucide-react`, `next-themes`, `react-markdown` + `remark-gfm`.
 - No data library, no form library.
 - Tests: Vitest + Testing Library (`jsdom` only where the DOM is needed).
-- Node `>=22.22.2`. Node 20 is end of life; Vercel resolves the range to Node 26.x.
+- Node `^22.22.2 || ^24.15.0 || >=26.0.0`. Node 20 is end of life; Vercel resolves the range to Node 26.x.
 
 ## Commands
 
