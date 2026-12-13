@@ -1,0 +1,176 @@
+# Architecture — opencodex
+
+Repo-scoped architecture of the OpenCodex Talent Hub frontend. Verified against the code
+on **2026-12-13**; it describes the current state, not the target state. Product scope,
+the cross-repo contract and the evolution plan live in the workspace docs
+(`../OPENCODEX.md`, `../architecture.md`, `../ROADMAP.md`).
+
+## 1. Role in the system
+
+This repository is the web client: Next.js 16 App Router deployed on Vercel. It renders
+public profiles and the explore directory, and hosts the authenticated dashboard and the
+admin panel. All data comes from the separate NestJS API over HTTP; there is no shared
+type package, so the wire contract is duplicated in `lib/api/types.ts` and must be kept
+in sync by hand.
+
+## 2. Runtime topology
+
+```text
+Browser
+   │
+   ▼
+Vercel (opencodex.app) ── Next.js 16 App Router
+   │  fetch (REST, /api/v1)
+   ▼
+api.opencodex.app ── Cloudflare ── Oracle Cloud VPS ── NestJS + Neon PostgreSQL
+```
+
+- Client components call the API through `NEXT_PUBLIC_API_URL`.
+- Server components (sitemap, public profile) use `API_URL`.
+- The deployed API CORS only allows the production origins, so local development runs
+  against a local API.
+
+## 3. Stack
+
+| Element | Value |
+|---|---|
+| Framework | Next.js 16.1.6 (App Router, Server Components) |
+| UI | React 19.2.3, TypeScript 5 strict, Tailwind CSS 4 |
+| Components | Local UI kit, `lucide-react`, `next-themes` |
+| Markdown | `react-markdown` + `remark-gfm` |
+| Data | Native `fetch` wrapper in `lib/api/`, no data library |
+| Tests | Vitest 5 + Testing Library 16; `node` default, `jsdom` per file |
+| Runtime | Node `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0`; pnpm 11.22.0 |
+| Deploy | Vercel |
+
+## 4. Routing and render model
+
+| Route | File | Type | Notes |
+|---|---|---|---|
+| `/` | `app/page.tsx` | Server | Home + featured profiles |
+| `/about` | `app/about/page.tsx` | Server | — |
+| `/faq` | `app/faq/page.tsx` | Server | Own metadata |
+| `/privacy` | `app/privacy/page.tsx` | Server | — |
+| `/login` | `app/login/page.tsx` | Client | Form + `AuthContext` |
+| `/register` | `app/register/page.tsx` | Client | Form + `AuthContext` |
+| `/dashboard` | `app/dashboard/page.tsx` | Client | Own profile, skills, projects |
+| `/admin` | `app/admin/page.tsx` | Client | Requires `systemRole === "ADMIN"` |
+| `/explore` | `app/explore/page.tsx` | Server + client island | Filters and grid |
+| `/contact` | `app/contact/page.tsx` | Client | Simulated submission |
+| `/p/[username]` | `app/p/[username]/page.tsx` | Server | Public profile |
+| `/sitemap.xml` | `app/sitemap.ts` | Server | Revalidates every 86400 s |
+| `/robots.txt` | `app/robots.ts` | Server | — |
+
+There is no `middleware.ts`, `error.tsx`, `loading.tsx`, `not-found.tsx` or nested
+layout. The only layout is `app/layout.tsx`. There are no Server Actions and no route
+handlers. The public profile fetches the user’s README directly from
+`raw.githubusercontent.com` (only the `main` branch, no timeout).
+
+## 5. API access layer
+
+`lib/api/client.ts` is the only HTTP wrapper:
+
+```text
+Component / Server Component
+        │
+        ▼
+lib/mock-actions.ts  ──►  lib/api/*.service.ts  ──►  fetchApi()
+        │                                              │
+        └── try/catch → [] or null                      └── Bearer from localStorage
+```
+
+- Base URL: `NEXT_PUBLIC_API_URL`, fallback `http://localhost:5000/api/v1`.
+- Token: `localStorage["oct_token"]`, sent as `Authorization: Bearer` when present.
+- Errors: `ApiError(status, message, body)`; 204 resolves to `undefined`.
+- No timeout, no retry, no token refresh.
+- `lib/mock-actions.ts` is not a mock: it calls the real API and turns any error into an
+  empty list. Home, explore and public profiles use it, so an API outage looks like “no
+  developers” instead of an error (B-WEB-03).
+- `lib/data.ts` holds 747 lines of dead mock data; do not import it (B-WEB-05).
+
+## 6. Authentication model
+
+1. `POST /auth/login` or `/auth/register` returns `{ access_token }`.
+2. `AuthContext.login()` stores the token in `localStorage` and decodes the payload with
+   `atob` (no signature verification).
+3. The context exposes `{ userId, email, systemRole }`.
+4. Route protection is client-side only: `/dashboard` redirects when there is no user;
+   `/admin` requires `systemRole === "ADMIN"`.
+5. There is no refresh, revocation or server-side logout.
+
+An XSS can read the token. There is no `Content-Security-Policy` in `next.config.ts`
+(Fase 3 tracks both).
+
+## 7. SEO and analytics
+
+- Global metadata lives in `app/layout.tsx`: title template, Open Graph, Twitter and
+  robots directives.
+- `metadataBase` is not defined and `/og-image.png` is referenced but missing from
+  `public/` (B-WEB-04).
+- `app/sitemap.ts` hardcodes `https://opencodex.app` and uses `API_URL`; it only includes
+  featured profiles.
+- `app/robots.ts` disallows `"/dashboard/"` with a trailing slash; the real route is
+  `/dashboard`.
+- GA4 (`gtag`, ID `G-X33ZHKR5M8`) is hardcoded in `app/layout.tsx`. The published privacy
+  policy says there is no third-party analytics — a direct contradiction tracked as
+  B-WEB-10.
+
+## 8. Testing and CI
+
+- Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
+  `tsconfig.json` natively.
+- 7 spec files and **34 passing tests** (verified 2026-12-13): API client, API type
+  mapping, developer service, `AuthContext`, `FilterSidebar`, `DeveloperGrid` and the
+  dashboard save payload.
+- Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
+  specs opt in with `// @vitest-environment jsdom` as the first line. `globals` is off;
+  `allowOnly: false` turns a stray `.only` into a failure.
+- Coverage uses the V8 provider; `pnpm test:coverage` writes text and HTML reports.
+- CI (`.github/workflows/ci.yml`) runs on `pull_request` and push to `dev`/`main` with
+  Node 24 and pnpm cached: frozen install → lint → typecheck → test → build, with dummy
+  API URLs for the build. The required check is `Lint, typecheck, tests and build`.
+
+## 9. Deployment
+
+- Vercel builds every push to `main` (production) and every pull request (preview).
+- Environment variables: `NEXT_PUBLIC_API_URL` and `API_URL`. Local defaults point to
+  `http://localhost:5000/api/v1`.
+- Rollback is Vercel’s deployment rollback or a revert commit; the versioned procedure
+  lives in the workspace `../RUNBOOK.md`.
+- `dev` mirrors `main`; it is not a deploy branch.
+
+## 10. Conventions
+
+- Default to Server Components; add `"use client"` only for state, effects, browser APIs
+  or event handlers.
+- All HTTP goes through `lib/api/client.ts`; never call `fetch` directly in a component
+  and never hardcode the API base URL.
+- One function per endpoint in the matching `lib/api/*.service.ts`; keep DTO mapping in
+  `lib/api/types.ts`.
+- Enum display mapping lives in the frontend (`SENIORITY_MAP`, `STATUS_MAP`); the wire
+  format is uppercase.
+- Use the Tailwind tokens and utility classes from `app/globals.css`; avoid new large
+  inline style objects.
+- Interactive elements must be real buttons/links, with `aria-pressed` for toggles.
+- Keep `pnpm-lock.yaml` as the only lockfile: Vercel picks the package manager from it.
+
+## 11. Known debt
+
+See [`README.md`](./README.md#known-limitations) for the user-visible list. Structural
+debt:
+
+- Monolithic pages with extensive inline styles (`dashboard`, public profile).
+- Seniority/role lists duplicated across register, dashboard and `mock-actions`.
+- `mapApiDeveloperToFrontend` fills `country`, `languages` and `tags` with empty values
+  the API does not expose.
+- Unused dependencies: `@radix-ui/react-slot`, `class-variance-authority`, `clsx`,
+  `tailwind-merge`; Next scaffolding SVGs in `public/`.
+- No `error.tsx`/`loading.tsx`; README fetches without timeout.
+
+## 12. References
+
+- Repo workflow: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+- Repo README: [`README.md`](./README.md)
+- Agent instructions: [`AGENTS.md`](./AGENTS.md)
+- System architecture: [`../architecture.md`](../architecture.md)
+- Roadmap: [`../ROADMAP.md`](../ROADMAP.md)

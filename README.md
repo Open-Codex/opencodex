@@ -26,13 +26,15 @@
 | Components | Local UI kit, `lucide-react`, `next-themes` |
 | Content | `react-markdown` + `remark-gfm` for profile READMEs |
 | Data | Native `fetch` wrapper in `lib/api/` (no client data library) |
+| Tests | Vitest 5 + Testing Library 16 (jsdom per file) |
+| CI | GitHub Actions: lint, typecheck, tests and build |
 | Backend | [OpenCodex Talent API](https://github.com/Open-Codex/talent-api) (NestJS + Prisma) |
 | Deploy | Vercel |
 
 ## Requirements
 
-- **Node.js `>=20.9.0`** (required by Next.js 16).
-- **pnpm 11** — the only package manager. `pnpm-lock.yaml` is the single tracked lockfile (`packageManager` in `package.json` pins the version).
+- **Node.js `^22.22.2 || ^24.15.0 || >=26.0.0`** (Node 20 is end of life; Vercel resolves the range to Node 26.x).
+- **pnpm `11.22.0`** (`packageManager` pins it) — the only package manager. `pnpm-lock.yaml` is the single tracked lockfile.
 - The API running locally on port `5000` for full functionality.
 
 ## Getting started
@@ -40,7 +42,7 @@
 ```bash
 git clone https://github.com/Open-Codex/opencodex.git
 cd opencodex
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
 Create `.env.local`:
@@ -61,7 +63,7 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-The API must be running at `http://localhost:5000/api/v1`. The deployed API only accepts `https://opencodex.app` as a CORS origin, so the local frontend cannot call `api.opencodex.app` directly.
+The API must be running at `http://localhost:5000/api/v1`. The deployed API only accepts the production origins as CORS origins, so the local frontend cannot call `api.opencodex.app` directly.
 
 ## Scripts
 
@@ -72,15 +74,24 @@ The API must be running at `http://localhost:5000/api/v1`. The deployed API only
 | `pnpm start` | Serve the production build |
 | `pnpm lint` | ESLint (flat config, `next/core-web-vitals`) |
 | `pnpm typecheck` | TypeScript check without emitting (`tsc --noEmit`) |
+| `pnpm test` | Vitest run |
+| `pnpm test:watch` | Vitest in watch mode |
+| `pnpm test:coverage` | Vitest run with V8 coverage |
 
-There is no test runner yet; it arrives with ROADMAP Step 14.
+## Testing
+
+- 7 spec files, **34 passing tests** (verified 2026-12-13): API client (Bearer header, `ApiError`, 204), type mapping, developer service (pagination and filters), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid` and the dashboard save payload.
+- Specs live in `__tests__/` next to the code under test. The default environment is `node`; a spec that touches the DOM opts in with `// @vitest-environment jsdom` as its first line.
+- `globals` is off: import `describe`/`it`/`expect` from `vitest` explicitly.
+- `allowOnly: false` makes a stray `.only` fail the suite instead of silently skipping tests.
+- CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `dev`/`main`. The required check is `Lint, typecheck, tests and build`.
 
 ## Project structure
 
 ```text
 app/                     App Router routes, layout, metadata, sitemap, robots
   p/[username]/          Public developer profile
-  dashboard/             Authenticated profile, skills and projects
+  dashboard/             Authenticated profile, skills, projects
   admin/                 Skill catalogue administration
 components/
   layout/                Navbar, Footer
@@ -90,7 +101,7 @@ components/
 lib/
   api/                   fetch wrapper and per-domain services
   types.ts               UI domain types
-  mock-actions.ts        Server-side data helpers
+  mock-actions.ts        Server-side data helpers (misleading name)
 public/                  Static assets
 ```
 
@@ -98,7 +109,7 @@ public/                  Static assets
 
 All HTTP calls go through `lib/api/client.ts`:
 
-- Base URL from `NEXT_PUBLIC_API_URL`.
+- Base URL from `NEXT_PUBLIC_API_URL`, fallback `http://localhost:5000/api/v1`.
 - JSON headers plus `Authorization: Bearer <token>` when a session exists.
 - `204 No Content` resolves to `undefined`.
 - Non-2xx responses throw `ApiError(status, message, body)`.
@@ -116,32 +127,41 @@ Response mapping lives in `lib/api/types.ts` (uppercase API enums → UI labels)
 
 > **Auth note:** the JWT is stored in `localStorage["oct_token"]` and route protection is client-side only. Do not treat it as server-enforced authorization.
 
+## Deployment
+
+Vercel builds and deploys every push to `main`; pull requests get preview deployments. Required environment variables:
+
+| Variable | Used by |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Client components |
+| `API_URL` | Server components (sitemap) |
+
+The deploy, rollback and environment procedure lives in the workspace runbook (`../RUNBOOK.md`).
+
 ## Known limitations
 
-Tracked with evidence in [`../architecture.md`](../architecture.md) §10 and planned in [`../ROADMAP.md`](../ROADMAP.md):
+Tracked with evidence in [`ARCHITECTURE.md`](./ARCHITECTURE.md) and the workspace `../architecture.md` §10:
 
-- Saving the profile currently fails with 400 because `avatarStyle` is not accepted by the API DTO.
-- The dashboard loads the own profile by scanning the first 50 developers (no `GET /developer/me`).
-- `remote` and `language` filters are displayed but not sent to the API.
-- No automated tests, no CI, no `error.tsx`/`loading.tsx`.
-- `lib/data.ts` is dead mock data.
+- Saving the profile currently fails with 400 because `avatarStyle` is not accepted by the API DTO (B-API-01).
+- The dashboard loads the own profile by scanning the first 50 developers (no `GET /developer/me`, B-API-02).
+- `remote` and `language` filters are displayed but not sent to the API (B-WEB-02).
+- `lib/mock-actions.ts` swallows every error and returns empty data; an API outage renders as “no developers” (B-WEB-03).
+- `lib/data.ts` is dead mock data (B-WEB-05).
+- No `error.tsx`/`loading.tsx`; profile README fetches have no timeout.
 
 ## Related repositories and docs
 
 - API: [Open-Codex/talent-api](https://github.com/Open-Codex/talent-api)
+- Frontend architecture: [`ARCHITECTURE.md`](./ARCHITECTURE.md)
 - Product definition: [`../OPENCODEX.md`](../OPENCODEX.md)
-- Architecture: [`../architecture.md`](../architecture.md)
+- System architecture: [`../architecture.md`](../architecture.md)
 - Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
+- Deploy and rollback: [`../RUNBOOK.md`](../RUNBOOK.md)
 - Agent instructions: [`AGENTS.md`](./AGENTS.md)
 
 ## Contributing
 
-1. Fork the repository.
-2. Create a feature branch (`git checkout -b feature/your-feature`).
-3. Use Conventional Commits.
-4. Open a pull request against `main`.
-
-Keep changes scoped: this repository is the frontend only. Contract changes start in the API.
+See [`CONTRIBUTING.md`](./CONTRIBUTING.md). Keep changes scoped: this repository is the frontend only. Contract changes start in the API.
 
 ## License
 
