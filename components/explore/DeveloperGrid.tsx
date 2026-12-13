@@ -7,6 +7,8 @@ interface DeveloperGridProps {
   total: number;
   page: number;
   totalPages: number;
+  /** Current query string parameters, so pagination keeps the active filters. */
+  query?: Record<string, string>;
 }
 
 export function DeveloperGrid({
@@ -14,6 +16,7 @@ export function DeveloperGrid({
   total,
   page,
   totalPages,
+  query = {},
 }: DeveloperGridProps) {
   if (developers.length === 0) {
     return (
@@ -83,7 +86,7 @@ export function DeveloperGrid({
             gap: 8,
           }}
         >
-          <PaginationLinks page={page} totalPages={totalPages} />
+          <PaginationLinks page={page} totalPages={totalPages} query={query} />
         </div>
       )}
     </div>
@@ -93,19 +96,26 @@ export function DeveloperGrid({
 function PaginationLinks({
   page,
   totalPages,
+  query,
 }: {
   page: number;
   totalPages: number;
+  query: Record<string, string>;
 }) {
-  // Renders simple anchor links (server-compatible)
-  // The page value is synced via URL ?page=N
+  // Renders simple anchor links (server-compatible).
+  // Every link carries the active filters so paginating does not reset them.
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+  const hrefFor = (target: number) => {
+    const params = new URLSearchParams(query);
+    params.set("page", String(target));
+    return `?${params.toString()}`;
+  };
   return (
     <>
       {pages.map((p) => (
         <a
           key={p}
-          href={`?page=${p}`}
+          href={hrefFor(p)}
           style={{
             width: 36,
             height: 36,

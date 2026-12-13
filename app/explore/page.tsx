@@ -9,7 +9,13 @@ interface ExplorePageProps {
   searchParams: Promise<Record<string, string>>;
 }
 
-async function DeveloperResults({ filters }: { filters: FilterParams }) {
+async function DeveloperResults({
+  filters,
+  query,
+}: {
+  filters: FilterParams;
+  query: Record<string, string>;
+}) {
   const result = await getDevelopers(filters);
   return (
     <DeveloperGrid
@@ -17,6 +23,7 @@ async function DeveloperResults({ filters }: { filters: FilterParams }) {
       total={result.total}
       page={result.page}
       totalPages={result.totalPages}
+      query={query}
     />
   );
 }
@@ -72,7 +79,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
           </Suspense>
 
           <Suspense key={JSON.stringify(filters)} fallback={<GridSkeleton />}>
-            <DeveloperResults filters={filters} />
+            <DeveloperResults filters={filters} query={params} />
           </Suspense>
         </div>
       </div>
