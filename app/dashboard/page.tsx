@@ -21,11 +21,7 @@ import { DeveloperService } from "@/lib/api/developer.service";
 import { ProjectService } from "@/lib/api/project.service";
 import { SkillService } from "@/lib/api/skill.service";
 import { fetchApi } from "@/lib/api/client";
-import type {
-	ApiDeveloper,
-	ApiPaginatedResponse,
-	ApiSkill,
-} from "@/lib/api/types";
+import type { ApiSkill } from "@/lib/api/types";
 
 const SENIORITIES = ["Junior", "Mid", "Senior", "Staff", "Lead", "Principal"];
 const ROLES = [
@@ -91,58 +87,43 @@ export default function DashboardPage() {
 		if (!user) return;
 		setLoadingProfile(true);
 		try {
-			// Decode username from JWT payload
-			const tokenRaw = localStorage.getItem("oct_token");
-			if (!tokenRaw) return;
-			const payload = JSON.parse(atob(tokenRaw.split(".")[1]));
+			const myDev = await DeveloperService.getMe();
 
-			const json = await fetchApi<ApiPaginatedResponse>(
-				"/developer?limit=50",
+			setForm({
+				name: myDev.name ?? "",
+				username: myDev.username ?? "",
+				seniority:
+					{
+						JUNIOR: "Junior",
+						MID: "Mid",
+						SENIOR: "Senior",
+						STAFF: "Staff",
+						LEAD: "Lead",
+						PRINCIPAL: "Principal",
+					}[myDev.seniority as string] ?? "Junior",
+				role: myDev.role ?? "",
+				bio: myDev.bio ?? "",
+				readme: myDev.readme ?? "",
+				avatarStyle: (myDev.avatarStyle?.toLowerCase() ??
+					"geometric") as AvatarStyle,
+				avatarSeed: myDev.avatarSeed ?? myDev.username ?? "",
+				location: myDev.location ?? "",
+				experienceYears: myDev.experienceYears ?? 0,
+				remoteOk: myDev.remoteOk ?? false,
+				githubUrl: myDev.githubUrl ?? "",
+				linkedinUrl: myDev.linkedinUrl ?? "",
+				twitterUrl: myDev.twitterUrl ?? "",
+				portfolioUrl: myDev.portfolioUrl ?? "",
+			});
+			setSkills(
+				(myDev.skills ?? []).map(
+					(s: { skill: { name: string; category?: string } }) => ({
+						name: s.skill.name,
+						category: (s.skill.category?.toLowerCase() ??
+							"tool") as Skill["category"],
+					}),
+				),
 			);
-			const summaryDev = json.data?.find((d) => d.id === payload.sub);
-
-			if (summaryDev?.username) {
-				// Fetch full profile because the list endpoint might omit social URLs and README
-				const myDev = await fetchApi<ApiDeveloper>(
-					`/developer/${summaryDev.username}`,
-				);
-
-				setForm({
-					name: myDev.name ?? "",
-					username: myDev.username ?? "",
-					seniority:
-						{
-							JUNIOR: "Junior",
-							MID: "Mid",
-							SENIOR: "Senior",
-							STAFF: "Staff",
-							LEAD: "Lead",
-							PRINCIPAL: "Principal",
-						}[myDev.seniority as string] ?? "Junior",
-					role: myDev.role ?? "",
-					bio: myDev.bio ?? "",
-					readme: myDev.readme ?? "",
-					avatarStyle: (myDev.avatarStyle?.toLowerCase() ??
-						"geometric") as AvatarStyle,
-					avatarSeed: myDev.avatarSeed ?? myDev.username ?? "",
-					location: myDev.location ?? "",
-					experienceYears: myDev.experienceYears ?? 0,
-					remoteOk: myDev.remoteOk ?? false,
-					githubUrl: myDev.githubUrl ?? "",
-					linkedinUrl: myDev.linkedinUrl ?? "",
-					twitterUrl: myDev.twitterUrl ?? "",
-					portfolioUrl: myDev.portfolioUrl ?? "",
-				});
-				setSkills(
-					(myDev.skills ?? []).map(
-						(s: { skill: { name: string; category?: string } }) => ({
-							name: s.skill.name,
-							category: (s.skill.category?.toLowerCase() ??
-								"tool") as Skill["category"],
-						}),
-					),
-				);
-			}
 
 			// Load projects
 			const projectsData = await ProjectService.getMine();

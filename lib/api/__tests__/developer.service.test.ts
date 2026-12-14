@@ -62,6 +62,34 @@ describe("DeveloperService.getAll", () => {
 	});
 });
 
+describe("DeveloperService.getMe", () => {
+	beforeEach(() => {
+		fetchApiMock.mockReset();
+	});
+
+	it("requests the authenticated own profile", async () => {
+		const payload = apiDeveloper({
+			email: "ada@example.com",
+			skills: [{ skill: { name: "TypeScript", category: "LANGUAGE" } }],
+			projects: [
+				{
+					id: "proj-1",
+					title: "Analytical Engine",
+					description: "Mechanical computer",
+					repoUrl: null,
+					productionUrl: null,
+				},
+			],
+		});
+		fetchApiMock.mockResolvedValue(payload);
+
+		const developer = await DeveloperService.getMe();
+
+		expect(fetchApiMock).toHaveBeenCalledWith("/developer/me");
+		expect(developer).toEqual(payload);
+	});
+});
+
 describe("DeveloperService.getByUsername", () => {
 	beforeEach(() => {
 		fetchApiMock.mockReset();
