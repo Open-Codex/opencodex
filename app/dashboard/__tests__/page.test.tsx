@@ -41,13 +41,7 @@ import DashboardPage from "../page";
 function stubApi() {
 	fetchApi.mockImplementation(
 		(endpoint: string, options?: RequestInit): Promise<unknown> => {
-			if (endpoint === "/developer?limit=50") {
-				return Promise.resolve({
-					data: [apiDeveloper()],
-					meta: { total: 1, page: 1, lastPage: 1 },
-				});
-			}
-			if (endpoint === "/developer/ada") {
+			if (endpoint === "/developer/me" && options?.method !== "PATCH") {
 				return Promise.resolve(
 					apiDeveloper({
 						skills: [{ skill: { name: "TypeScript", category: "LANGUAGE" } }],
@@ -72,19 +66,23 @@ function stubApi() {
 
 describe("DashboardPage", () => {
 	beforeEach(() => {
-		localStorage.clear();
 		push.mockClear();
 		fetchApi.mockReset();
-
-		const payload = btoa(
-			JSON.stringify({
-				sub: "dev-1",
-				email: "ada@example.com",
-				systemRole: "USER",
-			}),
-		);
-		localStorage.setItem("oct_token", `header.${payload}.signature`);
 		stubApi();
+	});
+
+	it("loads the own profile from GET /developer/me without scanning the directory", async () => {
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+
+		const endpoints = fetchApi.mock.calls.map(([endpoint]) => String(endpoint));
+		expect(endpoints).toContain("/developer/me");
+		expect(
+			endpoints.some((endpoint) => endpoint.startsWith("/developer?")),
+		).toBe(false);
+		expect(endpoints).not.toContain("/developer/ada");
+		expect(screen.getByText("@ada")).toBeInTheDocument();
 	});
 
 	it("saves the profile with avatarStyle, mapped seniority and URLs", async () => {

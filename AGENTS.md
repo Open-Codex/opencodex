@@ -65,8 +65,8 @@ pnpm test:coverage
 ## Known gotchas
 
 - `lib/mock-actions.ts` catches every error and returns empty data. An API failure renders as “no developers”. Do not add new callers; prefer surfacing errors.
-- `/dashboard` loads the own profile with `GET /developer?limit=50` and matches the JWT `sub`. There is no `GET /developer/me` yet.
-- `/dashboard` sends `avatarStyle`, which the API currently rejects with 400 (`UpdateDeveloperDto` + `forbidNonWhitelisted`). Do not “fix” it by removing the field silently; the contract fix is tracked in `../ROADMAP.md` B-API-01.
+- `/dashboard` loads the own profile with `GET /developer/me` (JWT; added to the API in Step 21). Do not reintroduce the `GET /developer?limit=50` scan.
+- `/dashboard` sends `avatarStyle` (accepted by the API since Step 20, along with `avatarSeed`), but it does not persist `avatarSeed` yet (B-WEB-06 / Step 34).
 - `remote` and `language` filters are sent by the UI but dropped by `developer.service.ts`.
 - `/p/[username]` fetches the README from `raw.githubusercontent.com` (only `main`, no timeout).
 - `app/robots.ts` disallows `"/dashboard/"` (trailing slash); the real route is `/dashboard`.

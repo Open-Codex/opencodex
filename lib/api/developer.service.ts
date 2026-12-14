@@ -51,6 +51,10 @@ export const DeveloperService = {
 		return raw.map(mapApiDeveloperToFrontend);
 	},
 
+	async getMe(): Promise<ApiDeveloper> {
+		return fetchApi<ApiDeveloper>("/developer/me");
+	},
+
 	async updateProfile(data: Record<string, unknown>): Promise<ApiDeveloper> {
 		return fetchApi("/developer/me", {
 			method: "PATCH",

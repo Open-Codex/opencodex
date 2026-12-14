@@ -80,7 +80,7 @@ The API must be running at `http://localhost:5000/api/v1`. The deployed API only
 
 ## Testing
 
-- 7 spec files, **34 passing tests** (verified 2026-12-13): API client (Bearer header, `ApiError`, 204), type mapping, developer service (pagination and filters), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid` and the dashboard save payload.
+- 7 spec files, **36 passing tests** (verified 2026-12-14): API client (Bearer header, `ApiError`, 204), type mapping, developer service (pagination, filters, `getMe`), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid` and the dashboard profile load and save payloads.
 - Specs live in `__tests__/` next to the code under test. The default environment is `node`; a spec that touches the DOM opts in with `// @vitest-environment jsdom` as its first line.
 - `globals` is off: import `describe`/`it`/`expect` from `vitest` explicitly.
 - `allowOnly: false` makes a stray `.only` fail the suite instead of silently skipping tests.
@@ -142,8 +142,7 @@ The deploy, rollback and environment procedure lives in the workspace runbook (`
 
 Tracked with evidence in [`ARCHITECTURE.md`](./ARCHITECTURE.md) and the workspace `../architecture.md` §10:
 
-- Saving the profile currently fails with 400 because `avatarStyle` is not accepted by the API DTO (B-API-01).
-- The dashboard loads the own profile by scanning the first 50 developers (no `GET /developer/me`, B-API-02).
+- The dashboard does not persist `avatarSeed` yet and cannot clear all skills (B-WEB-06).
 - `remote` and `language` filters are displayed but not sent to the API (B-WEB-02).
 - `lib/mock-actions.ts` swallows every error and returns empty data; an API outage renders as “no developers” (B-WEB-03).
 - `lib/data.ts` is dead mock data (B-WEB-05).
