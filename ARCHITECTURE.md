@@ -119,9 +119,9 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 7 spec files and **36 passing tests** (verified 2026-12-14): API client, API type
-  mapping, developer service (including `getMe`), `AuthContext`, `FilterSidebar`,
-  `DeveloperGrid` and the dashboard profile load and save payloads.
+- 7 spec files and **37 passing tests** (verified 2026-12-15): API client, API type
+  mapping, developer service (filters including `remoteOk` and `getMe`), `AuthContext`,
+  `FilterSidebar`, `DeveloperGrid` and the dashboard profile load and save payloads.
 - Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
   specs opt in with `// @vitest-environment jsdom` as the first line. `globals` is off;
   `allowOnly: false` turns a stray `.only` into a failure.

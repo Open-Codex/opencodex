@@ -53,6 +53,14 @@ describe("DeveloperService.getAll", () => {
 		});
 	});
 
+	it("forwards the remote toggle as remoteOk=true", async () => {
+		fetchApiMock.mockResolvedValue(emptyPage());
+
+		await DeveloperService.getAll({ remote: "true" });
+
+		expect(requestedParams()).toEqual({ limit: "9", remoteOk: "true" });
+	});
+
 	it("always requests the configured limit", async () => {
 		fetchApiMock.mockResolvedValue(emptyPage());
 

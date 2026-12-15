@@ -67,7 +67,7 @@ pnpm test:coverage
 - `lib/mock-actions.ts` catches every error and returns empty data. An API failure renders as “no developers”. Do not add new callers; prefer surfacing errors.
 - `/dashboard` loads the own profile with `GET /developer/me` (JWT; added to the API in Step 21). Do not reintroduce the `GET /developer?limit=50` scan.
 - `/dashboard` sends `avatarStyle` (accepted by the API since Step 20, along with `avatarSeed`), but it does not persist `avatarSeed` yet (B-WEB-06 / Step 34).
-- `remote` and `language` filters are sent by the UI but dropped by `developer.service.ts`.
+- The explore `remote` toggle (`?remote=true`) is forwarded to the API as `remoteOk=true` (`GET /developer`). `language` parameters are not forwarded because the model has no language field; deferred to a later step.
 - `/p/[username]` fetches the README from `raw.githubusercontent.com` (only `main`, no timeout).
 - `app/robots.ts` disallows `"/dashboard/"` (trailing slash); the real route is `/dashboard`.
 - `/og-image.png` is referenced but missing from `public/`.
