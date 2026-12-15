@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getFeaturedDevelopers } from "@/lib/mock-actions";
 import { DeveloperCard } from "@/components/ui/DeveloperCard";
+import type { Developer } from "@/lib/types";
 import { ArrowRight, Search, Users, Globe, Star } from "lucide-react";
 
 const STATS = [
@@ -11,7 +12,13 @@ const STATS = [
 ];
 
 export default async function HomePage() {
-	const featured = await getFeaturedDevelopers();
+	let featured: Developer[] = [];
+	let featuredError = false;
+	try {
+		featured = await getFeaturedDevelopers();
+	} catch {
+		featuredError = true;
+	}
 
 	return (
 		<div>
@@ -265,17 +272,41 @@ export default async function HomePage() {
 					</div>
 
 					{/* Grid */}
-					<div
-						style={{
-							display: "grid",
-							gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-							gap: 16,
-						}}
-					>
-						{featured.map((dev) => (
-							<DeveloperCard key={dev.id} developer={dev} />
-						))}
-					</div>
+					{featuredError ? (
+						<div
+							role="alert"
+							style={{
+								padding: "40px 24px",
+								textAlign: "center",
+								border: "1px dashed var(--border-base)",
+								borderRadius: "var(--radius-lg)",
+								background: "var(--bg-surface)",
+							}}
+						>
+							<p style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>
+								Unable to load featured developers
+							</p>
+							<p style={{ fontSize: 14, color: "var(--text-muted)" }}>
+								The directory is temporarily unavailable. Please try again later.
+							</p>
+						</div>
+					) : featured.length === 0 ? (
+						<p style={{ fontSize: 14, color: "var(--text-muted)" }}>
+							No featured developers yet.
+						</p>
+					) : (
+						<div
+							style={{
+								display: "grid",
+								gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+								gap: 16,
+							}}
+						>
+							{featured.map((dev) => (
+								<DeveloperCard key={dev.id} developer={dev} />
+							))}
+						</div>
+					)}
 				</div>
 			</section>
 

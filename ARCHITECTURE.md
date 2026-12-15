@@ -47,7 +47,7 @@ api.opencodex.app ── Cloudflare ── Oracle Cloud VPS ── NestJS + Neon
 
 | Route | File | Type | Notes |
 |---|---|---|---|
-| `/` | `app/page.tsx` | Server | Home + featured profiles |
+| `/` | `app/page.tsx` | Server | Home + featured profiles (cached 300 s) |
 | `/about` | `app/about/page.tsx` | Server | — |
 | `/faq` | `app/faq/page.tsx` | Server | Own metadata |
 | `/privacy` | `app/privacy/page.tsx` | Server | — |
@@ -55,37 +55,49 @@ api.opencodex.app ── Cloudflare ── Oracle Cloud VPS ── NestJS + Neon
 | `/register` | `app/register/page.tsx` | Client | Form + `AuthContext` |
 | `/dashboard` | `app/dashboard/page.tsx` | Client | Own profile, skills, projects |
 | `/admin` | `app/admin/page.tsx` | Client | Requires `systemRole === "ADMIN"` |
-| `/explore` | `app/explore/page.tsx` | Server + client island | Filters and grid |
+| `/explore` | `app/explore/page.tsx` | Server + client results | Filters and grid fetched from the browser |
 | `/contact` | `app/contact/page.tsx` | Client | Simulated submission |
-| `/p/[username]` | `app/p/[username]/page.tsx` | Server | Public profile |
+| `/p/[username]` | `app/p/[username]/page.tsx` | Server | Public profile (cached 60 s) + route `error.tsx` |
 | `/sitemap.xml` | `app/sitemap.ts` | Server | Revalidates every 86400 s |
 | `/robots.txt` | `app/robots.ts` | Server | — |
 
-There is no `middleware.ts`, `error.tsx`, `loading.tsx`, `not-found.tsx` or nested
-layout. The only layout is `app/layout.tsx`. There are no Server Actions and no route
-handlers. The public profile fetches the user’s README directly from
-`raw.githubusercontent.com` (only the `main` branch, no timeout).
+There is no `middleware.ts`, root `error.tsx`, `loading.tsx`, `not-found.tsx` or nested
+layout; only `/p/[username]` has a route-level `error.tsx`. The only layout is
+`app/layout.tsx`. There are no Server Actions and no route handlers. The public profile
+fetches the user’s README directly from `raw.githubusercontent.com` (only the `main`
+branch, no timeout).
 
 ## 5. API access layer
 
 `lib/api/client.ts` is the only HTTP wrapper:
 
 ```text
-Component / Server Component
+Public server reads
         │
         ▼
 lib/mock-actions.ts  ──►  lib/api/*.service.ts  ──►  fetchApi()
-        │                                              │
-        └── try/catch → [] or null                      └── Bearer from localStorage
+  (next.revalidate)                                   ├── Bearer from localStorage
+                                                      └── cache: "no-store" by default
+Browser (explore results, dashboard, auth)
+        │
+        └───────────────►  lib/api/*.service.ts  ──►  fetchApi()
 ```
 
 - Base URL: `NEXT_PUBLIC_API_URL`, fallback `http://localhost:5000/api/v1`.
 - Token: `localStorage["oct_token"]`, sent as `Authorization: Bearer` when present.
 - Errors: `ApiError(status, message, body)`; 204 resolves to `undefined`.
 - No timeout, no retry, no token refresh.
-- `lib/mock-actions.ts` is not a mock: it calls the real API and turns any error into an
-  empty list. Home, explore and public profiles use it, so an API outage looks like “no
-  developers” instead of an error (B-WEB-03).
+- `fetchApi` defaults to `cache: "no-store"` so authenticated routes and mutations are
+  never cached. Only public server reads pass `next.revalidate`: featured developers
+  300 s, public profile 60 s; cache hits do not call the API.
+- `lib/mock-actions.ts` is not a mock: it wraps those two public server reads and lets
+  errors propagate. Home renders a featured error state, and `/p/[username]` only
+  returns 404 when the API returns 404; any other failure is rendered by
+  `app/p/[username]/error.tsx`.
+- Explore (`components/explore/ExploreResults.tsx`) is a Client Component that fetches
+  `GET /developer?...` from the browser, so the API rate limit sees the user’s IP
+  instead of Vercel’s egress IP. The UI distinguishes loading, error (with retry) and
+  empty results.
 - `lib/data.ts` holds 747 lines of dead mock data; do not import it (B-WEB-05).
 
 ## 6. Authentication model
@@ -119,9 +131,12 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 7 spec files and **37 passing tests** (verified 2026-12-15): API client, API type
-  mapping, developer service (filters including `remoteOk` and `getMe`), `AuthContext`,
-  `FilterSidebar`, `DeveloperGrid` and the dashboard profile load and save payloads.
+- 11 spec files and **53 passing tests** (verified 2026-12-15): API client (including
+  cache modes), API type mapping, public data helpers (cache options and error
+  propagation), developer service (filters including `remoteOk`, `getMe` and cache
+  options), `AuthContext`, `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading,
+  empty, error and retry), home featured states, profile error boundary and the dashboard
+  profile load and save payloads.
 - Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
   specs opt in with `// @vitest-environment jsdom` as the first line. `globals` is off;
   `allowOnly: false` turns a stray `.only` into a failure.
@@ -165,7 +180,8 @@ debt:
   the API does not expose.
 - Unused dependencies: `@radix-ui/react-slot`, `class-variance-authority`, `clsx`,
   `tailwind-merge`; Next scaffolding SVGs in `public/`.
-- No `error.tsx`/`loading.tsx`; README fetches without timeout.
+- No root `error.tsx`/`loading.tsx`; the public profile has its own error boundary;
+  README fetches without timeout.
 
 ## 12. References
 

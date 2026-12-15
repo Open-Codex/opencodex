@@ -46,10 +46,13 @@ export async function fetchApi<T>(
 		headers["Authorization"] = `Bearer ${token}`;
 	}
 
-	const res = await fetch(`${API_BASE}${endpoint}`, {
-		...options,
-		headers,
-	});
+	const init: RequestInit = { ...options, headers };
+	if (init.cache === undefined && init.next === undefined) {
+		// Authenticated and mutation requests must never enter the Next.js Data Cache.
+		init.cache = "no-store";
+	}
+
+	const res = await fetch(`${API_BASE}${endpoint}`, init);
 
 	if (!res.ok) {
 		const body = await res.json().catch(() => ({}));

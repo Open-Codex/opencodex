@@ -153,6 +153,32 @@ describe("fetchApi", () => {
 		expect(json).not.toHaveBeenCalled();
 	});
 
+	it("defaults to no-store so authenticated and mutation requests are never cached", async () => {
+		const fetchMock = vi.fn<typeof globalThis.fetch>();
+		fetchMock.mockResolvedValue(mockResponse(200, {}));
+		vi.stubGlobal("fetch", fetchMock);
+
+		const { fetchApi } = await loadClient();
+		await fetchApi("/developer/me");
+
+		const [, init] = fetchMock.mock.calls[0];
+		expect(init?.cache).toBe("no-store");
+		expect(init?.next).toBeUndefined();
+	});
+
+	it("forwards next.revalidate without adding a conflicting no-store", async () => {
+		const fetchMock = vi.fn<typeof globalThis.fetch>();
+		fetchMock.mockResolvedValue(mockResponse(200, {}));
+		vi.stubGlobal("fetch", fetchMock);
+
+		const { fetchApi } = await loadClient();
+		await fetchApi("/developer/ada", { next: { revalidate: 60 } });
+
+		const [, init] = fetchMock.mock.calls[0];
+		expect(init?.next).toEqual({ revalidate: 60 });
+		expect(init?.cache).toBeUndefined();
+	});
+
 	it("falls back to the local API origin when NEXT_PUBLIC_API_URL is unset", async () => {
 		const fetchMock = vi.fn<typeof globalThis.fetch>();
 		fetchMock.mockResolvedValue(mockResponse(200, {}));
