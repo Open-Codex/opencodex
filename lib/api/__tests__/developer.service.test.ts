@@ -70,6 +70,26 @@ describe("DeveloperService.getAll", () => {
 	});
 });
 
+describe("DeveloperService.getFeatured", () => {
+	beforeEach(() => {
+		fetchApiMock.mockReset();
+	});
+
+	it("maps featured developers and forwards the server cache option", async () => {
+		fetchApiMock.mockResolvedValue([apiDeveloper()]);
+
+		const featured = await DeveloperService.getFeatured({
+			next: { revalidate: 300 },
+		});
+
+		expect(fetchApiMock).toHaveBeenCalledWith("/developer/featured?limit=6", {
+			next: { revalidate: 300 },
+		});
+		expect(featured).toHaveLength(1);
+		expect(featured[0].username).toBe("ada");
+	});
+});
+
 describe("DeveloperService.getMe", () => {
 	beforeEach(() => {
 		fetchApiMock.mockReset();
@@ -110,13 +130,25 @@ describe("DeveloperService.getByUsername", () => {
 
 		const developer = await DeveloperService.getByUsername("ada");
 
-		expect(fetchApiMock).toHaveBeenCalledWith("/developer/ada");
+		expect(fetchApiMock).toHaveBeenCalledWith("/developer/ada", {});
 		expect(developer).toMatchObject({
 			username: "ada",
 			seniority: "Senior",
 			availability: "busy",
 		});
 		expect(developer).not.toHaveProperty("email");
+	});
+
+	it("forwards the server cache option when requesting the profile", async () => {
+		fetchApiMock.mockResolvedValue(apiDeveloper({ username: "ada" }));
+
+		await DeveloperService.getByUsername("ada", {
+			next: { revalidate: 60 },
+		});
+
+		expect(fetchApiMock).toHaveBeenCalledWith("/developer/ada", {
+			next: { revalidate: 60 },
+		});
 	});
 
 	it("returns null when the developer does not exist", async () => {

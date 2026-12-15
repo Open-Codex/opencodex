@@ -80,7 +80,7 @@ The API must be running at `http://localhost:5000/api/v1`. The deployed API only
 
 ## Testing
 
-- 7 spec files, **37 passing tests** (verified 2026-12-15): API client (Bearer header, `ApiError`, 204), type mapping, developer service (pagination, filters including `remoteOk`, `getMe`), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid` and the dashboard profile load and save payloads.
+- 11 spec files, **53 passing tests** (verified 2026-12-15): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping, public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary and the dashboard profile load and save payloads.
 - Specs live in `__tests__/` next to the code under test. The default environment is `node`; a spec that touches the DOM opts in with `// @vitest-environment jsdom` as its first line.
 - `globals` is off: import `describe`/`it`/`expect` from `vitest` explicitly.
 - `allowOnly: false` makes a stray `.only` fail the suite instead of silently skipping tests.
@@ -95,13 +95,13 @@ app/                     App Router routes, layout, metadata, sitemap, robots
   admin/                 Skill catalogue administration
 components/
   layout/                Navbar, Footer
-  explore/               Filter sidebar, developer grid
+  explore/               Filter sidebar, browser-fetched results, developer grid
   ui/                    Buttons, badges, markdown renderer
   providers/             AuthContext, theme provider
 lib/
   api/                   fetch wrapper and per-domain services
   types.ts               UI domain types
-  mock-actions.ts        Server-side data helpers (misleading name)
+  mock-actions.ts        Server-side cached public data helpers
 public/                  Static assets
 ```
 
@@ -113,6 +113,7 @@ All HTTP calls go through `lib/api/client.ts`:
 - JSON headers plus `Authorization: Bearer <token>` when a session exists.
 - `204 No Content` resolves to `undefined`.
 - Non-2xx responses throw `ApiError(status, message, body)`.
+- Requests default to `cache: "no-store"`; only public server reads opt into Next.js Data Cache: featured developers for 300 s and the public profile for 60 s. Explore fetches `GET /developer?...` from the browser so the API rate limit sees the user's IP.
 
 Services in `lib/api/`:
 
@@ -144,9 +145,8 @@ Tracked with evidence in [`ARCHITECTURE.md`](./ARCHITECTURE.md) and the workspac
 
 - The dashboard does not persist `avatarSeed` yet and cannot clear all skills (B-WEB-06).
 - `language` filter parameters are not sent to the API because the model has no language field; deferred to a later step.
-- `lib/mock-actions.ts` swallows every error and returns empty data; an API outage renders as “no developers” (B-WEB-03).
 - `lib/data.ts` is dead mock data (B-WEB-05).
-- No `error.tsx`/`loading.tsx`; profile README fetches have no timeout.
+- No root `error.tsx`/`loading.tsx`; the public profile has its own error boundary; profile README fetches have no timeout.
 
 ## Related repositories and docs
 

@@ -37,9 +37,15 @@ export const DeveloperService = {
 		};
 	},
 
-	async getByUsername(username: string): Promise<Developer | null> {
+	async getByUsername(
+		username: string,
+		options: RequestInit = {},
+	): Promise<Developer | null> {
 		try {
-			const raw: ApiDeveloper = await fetchApi(`/developer/${username}`);
+			const raw: ApiDeveloper = await fetchApi(
+				`/developer/${username}`,
+				options,
+			);
 			return mapApiDeveloperToFrontend(raw);
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 404) return null;
@@ -47,8 +53,11 @@ export const DeveloperService = {
 		}
 	},
 
-	async getFeatured(): Promise<Developer[]> {
-		const raw: ApiDeveloper[] = await fetchApi("/developer/featured?limit=6");
+	async getFeatured(options: RequestInit = {}): Promise<Developer[]> {
+		const raw: ApiDeveloper[] = await fetchApi(
+			"/developer/featured?limit=6",
+			options,
+		);
 		return raw.map(mapApiDeveloperToFrontend);
 	},
 

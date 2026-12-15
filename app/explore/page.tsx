@@ -1,49 +1,10 @@
 import { Suspense } from "react";
-import { getDevelopers } from "@/lib/mock-actions";
 import { FilterSidebar } from "@/components/explore/FilterSidebar";
-import { DeveloperGrid } from "@/components/explore/DeveloperGrid";
-import { SkeletonCard } from "@/components/ui/SkeletonCard";
+import { ExploreResults } from "@/components/explore/ExploreResults";
 import { FilterParams } from "@/lib/types";
 
 interface ExplorePageProps {
   searchParams: Promise<Record<string, string>>;
-}
-
-async function DeveloperResults({
-  filters,
-  query,
-}: {
-  filters: FilterParams;
-  query: Record<string, string>;
-}) {
-  const result = await getDevelopers(filters);
-  return (
-    <DeveloperGrid
-      developers={result.data}
-      total={result.total}
-      page={result.page}
-      totalPages={result.totalPages}
-      query={query}
-    />
-  );
-}
-
-function GridSkeleton() {
-  return (
-    <div style={{ flex: 1 }}>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-          gap: 16,
-        }}
-      >
-        {Array.from({ length: 9 }).map((_, i) => (
-          <SkeletonCard key={i} />
-        ))}
-      </div>
-    </div>
-  );
 }
 
 export default async function ExplorePage({ searchParams }: ExplorePageProps) {
@@ -78,9 +39,11 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
             <FilterSidebar />
           </Suspense>
 
-          <Suspense key={JSON.stringify(filters)} fallback={<GridSkeleton />}>
-            <DeveloperResults filters={filters} query={params} />
-          </Suspense>
+          <ExploreResults
+            key={JSON.stringify(filters)}
+            filters={filters}
+            query={params}
+          />
         </div>
       </div>
     </div>

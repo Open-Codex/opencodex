@@ -41,7 +41,7 @@ pnpm test:coverage
 | `components/providers/` | `AuthContext`, theme provider |
 | `lib/api/` | HTTP client and per-domain services |
 | `lib/types.ts` | UI domain types |
-| `lib/mock-actions.ts` | Server-side data helpers (misleading name) |
+| `lib/mock-actions.ts` | Server-side cached public data helpers (featured/profile) |
 | `lib/data.ts` | Dead mock data — do not import |
 
 ## Conventions
@@ -64,7 +64,9 @@ pnpm test:coverage
 
 ## Known gotchas
 
-- `lib/mock-actions.ts` catches every error and returns empty data. An API failure renders as “no developers”. Do not add new callers; prefer surfacing errors.
+- `lib/mock-actions.ts` does not swallow errors. It wraps the two public server reads with Next.js Data Cache: featured developers `revalidate: 300`, public profile `revalidate: 60`. Home shows a featured error state; `/p/[username]` only calls `notFound()` on API 404 and renders `app/p/[username]/error.tsx` for other failures.
+- Explore listing and filters fetch from the browser (`components/explore/ExploreResults.tsx` → `DeveloperService.getAll`) so the API rate limit sees the user’s IP; do not move that fetch back into a Server Component.
+- `fetchApi` defaults to `cache: "no-store"`. Only public server reads pass `next: { revalidate }`; authenticated routes and mutations must stay uncached.
 - `/dashboard` loads the own profile with `GET /developer/me` (JWT; added to the API in Step 21). Do not reintroduce the `GET /developer?limit=50` scan.
 - `/dashboard` sends `avatarStyle` (accepted by the API since Step 20, along with `avatarSeed`), but it does not persist `avatarSeed` yet (B-WEB-06 / Step 34).
 - The explore `remote` toggle (`?remote=true`) is forwarded to the API as `remoteOk=true` (`GET /developer`). `language` parameters are not forwarded because the model has no language field; deferred to a later step.

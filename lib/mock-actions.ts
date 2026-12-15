@@ -1,32 +1,16 @@
-import { Developer, FilterParams, PaginatedResult } from "./types";
+import { Developer } from "./types";
 import { DeveloperService } from "./api/developer.service";
-
-export async function getDevelopers(
-	filters: FilterParams = {},
-): Promise<PaginatedResult<Developer>> {
-	try {
-		return await DeveloperService.getAll(filters);
-	} catch {
-		return { data: [], total: 0, page: 1, totalPages: 0 };
-	}
-}
 
 export async function getDeveloperByUsername(
 	username: string,
 ): Promise<Developer | null> {
-	try {
-		return await DeveloperService.getByUsername(username);
-	} catch {
-		return null;
-	}
+	return DeveloperService.getByUsername(username, {
+		next: { revalidate: 60 },
+	});
 }
 
 export async function getFeaturedDevelopers(): Promise<Developer[]> {
-	try {
-		return await DeveloperService.getFeatured();
-	} catch {
-		return [];
-	}
+	return DeveloperService.getFeatured({ next: { revalidate: 300 } });
 }
 
 export const ALL_ROLES = [
