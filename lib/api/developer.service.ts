@@ -22,6 +22,7 @@ export const DeveloperService = {
 		if (filters.availability)
 			params.set("status", statusToApi(filters.availability));
 		if (filters.role) params.set("role", filters.role);
+		if (filters.remote === "true") params.set("remoteOk", "true");
 
 		const qs = params.toString();
 		const raw: ApiPaginatedResponse = await fetchApi(
