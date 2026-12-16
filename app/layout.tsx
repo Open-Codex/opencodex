@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { AuthProvider } from "@/components/providers/AuthContext";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -19,9 +20,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+	metadataBase: new URL(SITE_URL),
 	title: {
 		default: "OpenCodex — Professional Developer Hub",
-		template: "%s | OpenCodex",
+		template: `%s | ${SITE_NAME}`,
 	},
 	description:
 		"Discover top developer talent. Browse professional profiles, skills, and open-source projects from engineers worldwide.",
@@ -33,20 +35,18 @@ export const metadata: Metadata = {
 		"portfolio",
 		"engineers",
 	],
-	authors: [{ name: "OpenCodex" }],
+	authors: [{ name: SITE_NAME }],
 	openGraph: {
 		type: "website",
-		siteName: "OpenCodex",
+		siteName: SITE_NAME,
 		title: "OpenCodex — Professional Developer Hub",
 		description: "Discover top developer talent worldwide.",
-		images: [{ url: "/og-image.png", width: 1200, height: 630 }],
 	},
 	twitter: {
 		card: "summary_large_image",
 		title: "OpenCodex",
 		description: "Discover top developer talent worldwide.",
 	},
-	robots: { index: true, follow: true },
 };
 
 import Script from "next/script";

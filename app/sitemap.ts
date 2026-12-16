@@ -1,54 +1,61 @@
 import { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
 
 // Revalidate every 24h so new profiles appear without a full rebuild
 export const revalidate = 86400;
 
+interface SitemapDeveloper {
+	username: string;
+	featured: boolean;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-	const baseUrl = "https://opencodex.app";
+	const now = new Date();
 
 	// Works in both dev and production
 	const apiUrl = process.env.API_URL ?? "http://localhost:5000/api/v1";
 
 	const staticPages: MetadataRoute.Sitemap = [
 		{
-			url: baseUrl,
-			lastModified: new Date(),
+			url: SITE_URL,
+			lastModified: now,
 			changeFrequency: "daily",
 			priority: 1,
 		},
 		{
-			url: `${baseUrl}/explore`,
-			lastModified: new Date(),
+			url: `${SITE_URL}/explore`,
+			lastModified: now,
 			changeFrequency: "hourly",
 			priority: 0.9,
 		},
 		{
-			url: `${baseUrl}/about`,
-			lastModified: new Date(),
+			url: `${SITE_URL}/about`,
+			lastModified: now,
 			changeFrequency: "monthly",
 			priority: 0.6,
 		},
 		{
-			url: `${baseUrl}/faq`,
-			lastModified: new Date(),
+			url: `${SITE_URL}/faq`,
+			lastModified: now,
 			changeFrequency: "monthly",
 			priority: 0.5,
 		},
 		{
-			url: `${baseUrl}/contact`,
-			lastModified: new Date(),
+			url: `${SITE_URL}/contact`,
+			lastModified: now,
 			changeFrequency: "yearly",
 			priority: 0.4,
 		},
 		{
-			url: `${baseUrl}/privacy`,
-			lastModified: new Date(),
+			url: `${SITE_URL}/privacy`,
+			lastModified: now,
 			changeFrequency: "yearly",
 			priority: 0.3,
 		},
 	];
 
-	let profilePages: MetadataRoute.Sitemap = [];
+	const profiles = new Map<string, SitemapDeveloper>();
+
 	try {
 		let page = 1;
 		const limit = 50; // Backend restricts
@@ -72,20 +79,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 			}
 
 			const json: {
-				data: { username: string; featured: boolean }[];
+				data: SitemapDeveloper[];
 				meta: { lastPage: number };
 			} = await res.json();
 
-			const featuredDevelopers = json.data.filter((dev) => dev.featured);
-
-			const entries: MetadataRoute.Sitemap = featuredDevelopers.map((dev) => ({
-				url: `${baseUrl}/p/${dev.username}`,
-				lastModified: new Date(),
-				changeFrequency: "weekly",
-				priority: 0.85,
-			}));
-
-			profilePages = [...profilePages, ...entries];
+			for (const dev of json.data) {
+				profiles.set(dev.username, dev);
+			}
 
 			hasMore = page < json.meta.lastPage;
 			page++;
@@ -93,6 +93,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	} catch (err) {
 		console.error("[sitemap] Failed to fetch developer profiles:", err);
 	}
+
+	const profilePages: MetadataRoute.Sitemap = [...profiles.values()].map(
+		(dev) => ({
+			url: `${SITE_URL}/p/${dev.username}`,
+			lastModified: now,
+			changeFrequency: dev.featured ? "daily" : "monthly",
+			priority: dev.featured ? 0.9 : 0.6,
+		}),
+	);
 
 	return [...staticPages, ...profilePages];
 }
