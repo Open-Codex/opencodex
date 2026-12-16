@@ -135,23 +135,24 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   `/register`; the sitemap points to `https://opencodex.app/sitemap.xml`.
   `app/dashboard/layout.tsx` and `app/admin/layout.tsx` also set
   `robots: { index: false, follow: false }`.
-- GA4 (`gtag`, ID `G-X33ZHKR5M8`) is hardcoded in `app/layout.tsx`. The published privacy
-  policy says there is no third-party analytics — a direct contradiction tracked as
-  B-WEB-10.
+- GA4 (`gtag`, ID `G-X33ZHKR5M8`) is in `app/layout.tsx`. Decision (B-WEB-10, Step 36):
+  GA4 is kept because it is in active use; `app/privacy/page.tsx` and the About page now
+  disclose it (usage data, `_ga`/`_ga_X33ZHKR5M8` cookies, Google as a third party and
+  the opt-out add-on). There is no cookie consent banner yet.
 
 ## 8. Testing and CI
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 15 spec files and **61 passing tests** (verified 2026-12-16): API client (including
+- 16 spec files and **63 passing tests** (verified 2026-12-16): API client (including
   cache modes), API type mapping, public data helpers (cache options and error
   propagation), developer service (filters including `remoteOk`, `getMe` and cache
   options), `AuthContext`, `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading,
   empty, error and retry), home featured states, profile error boundary, profile
   metadata (canonical, robots, OG URL and Twitter card), robots rules, sitemap (all
-  profiles, featured priority and API fallback), private route `noindex` metadata and
-  the dashboard profile load, save payload with `avatarSeed`, editable seed and clearing
-  all skills.
+  profiles, featured priority and API fallback), private route `noindex` metadata,
+  privacy/analytics disclosure (GA4 on the privacy and About pages) and the dashboard
+  profile load, save payload with `avatarSeed`, editable seed and clearing all skills.
 - Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
   specs opt in with `// @vitest-environment jsdom` as the first line. `globals` is off;
   `allowOnly: false` turns a stray `.only` into a failure.
