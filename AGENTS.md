@@ -73,6 +73,7 @@ pnpm test:coverage
 - `/p/[username]` fetches the README from `raw.githubusercontent.com` (only `main`, no timeout).
 - SEO metadata uses `SITE_URL` from `lib/site.ts` as `metadataBase`. Open Graph images are generated with `next/og`: `app/opengraph-image.tsx` (site) and `app/p/[username]/opengraph-image.tsx` (profile, with a Featured badge when `dev.featured`). Do not reintroduce `/og-image.png`; avoid glyphs outside the default font (like `★`) in OG image text because they trigger dynamic font downloads.
 - `app/robots.ts` disallows `/dashboard`, `/admin`, `/login` and `/register` (no trailing slash); `app/dashboard/layout.tsx` and `app/admin/layout.tsx` export `noindex` metadata. `app/sitemap.ts` includes every public profile, with featured profiles at `daily`/priority `0.9` and the rest at `monthly`/priority `0.6`.
+- GA4 is gated by Google Consent Mode v2. `lib/consent.ts` builds the `beforeInteractive` default script in `app/layout.tsx` (all four v2 fields denied; stored `localStorage["oct_consent"]` can grant only `analytics_storage`) and the update payload keeps ad fields denied. The banner and footer "Cookie settings" live in `components/layout/CookieConsent.tsx`; the banner renders `null` while the server snapshot is `loading` to avoid a hydration mismatch, and rejecting/withdrawing clears `_ga*` cookies.
 
 ## Change discipline
 

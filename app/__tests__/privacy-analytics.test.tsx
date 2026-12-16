@@ -14,6 +14,8 @@ describe("analytics disclosure", () => {
 		expect(text).toContain("_ga_X33ZHKR5M8");
 		expect(text).toContain("Google's Privacy Policy");
 		expect(text).toContain("Google Analytics opt-out browser add-on");
+		expect(text).toContain("Analytics cookies are disabled by default");
+		expect(text).toContain("Cookie settings");
 		expect(text).not.toContain("We do not use tracking cookies, analytics cookies");
 		expect(text).not.toContain("We do not integrate any third-party analytics");
 	});

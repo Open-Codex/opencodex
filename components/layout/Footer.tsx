@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Code2, Github, Twitter, Linkedin } from "lucide-react";
+import { CookieSettingsButton } from "./CookieConsent";
 
 const FOOTER_LINKS = {
 	Product: [
@@ -171,6 +172,11 @@ export function Footer() {
 										</Link>
 									</li>
 								))}
+								{title === "Legal" && (
+									<li>
+										<CookieSettingsButton />
+									</li>
+								)}
 							</ul>
 						</div>
 					))}

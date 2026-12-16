@@ -9,7 +9,7 @@ const SECTIONS = [
   {
     title: "1. Data We Collect",
     content:
-      "We collect information you provide when creating your profile: name, username, bio, skills, project links, and social media URLs. We also collect standard server logs (IP addresses, browser type, pages visited) for security and performance purposes, and website usage data through Google Analytics 4 (pages visited, approximate location, browser and device information, and cookie-based identifiers).",
+      "We collect information you provide when creating your profile: name, username, bio, skills, project links, and social media URLs. We also collect standard server logs (IP addresses, browser type, pages visited) for security and performance purposes. With your consent, we collect website usage data through Google Analytics 4 (pages visited, approximate location, browser and device information, and cookie-based identifiers).",
   },
   {
     title: "2. How We Use Your Data",
@@ -24,7 +24,7 @@ const SECTIONS = [
   {
     title: "4. Cookies",
     content:
-      "We store your dark/light theme preference in your browser's local storage. We use Google Analytics 4, which sets first-party analytics cookies (_ga and _ga_X33ZHKR5M8) to distinguish users and sessions and measure how the site is used. We do not use advertising cookies.",
+      "We store your dark/light theme preference in your browser's local storage. Analytics cookies are disabled by default. If you accept analytics cookies, Google Analytics 4 sets first-party cookies (_ga and _ga_X33ZHKR5M8) to distinguish users and sessions and measure how the site is used. You can change or withdraw your choice at any time with Cookie settings in the footer. We do not use advertising cookies.",
   },
   {
     title: "5. Data Retention",
@@ -34,7 +34,7 @@ const SECTIONS = [
   {
     title: "6. Third-Party Services",
     content:
-      "We use Vercel for hosting (subject to Vercel's privacy policy) and Google Analytics 4 (Google LLC) to measure site traffic and usage. Google Analytics processes usage data and cookie identifiers under Google's Privacy Policy (https://policies.google.com/privacy). You can opt out of Google Analytics with the Google Analytics opt-out browser add-on (https://tools.google.com/dlpage/gaoptout). We do not integrate any advertising or other third-party tracking services.",
+      "We use Vercel for hosting (subject to Vercel's privacy policy) and Google Analytics 4 (Google LLC) to measure site traffic and usage only after you accept analytics cookies. Google Analytics processes usage data and cookie identifiers under Google's Privacy Policy (https://policies.google.com/privacy). You can also opt out of Google Analytics with the Google Analytics opt-out browser add-on (https://tools.google.com/dlpage/gaoptout). We do not integrate any advertising or other third-party tracking services.",
   },
   {
     title: "7. Your Rights",
