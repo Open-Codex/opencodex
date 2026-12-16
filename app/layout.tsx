@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { AuthProvider } from "@/components/providers/AuthContext";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { ConsentBanner } from "@/components/layout/CookieConsent";
+import {
+	buildConsentDefaultScript,
+	GOOGLE_ANALYTICS_MEASUREMENT_ID,
+} from "@/lib/consent";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -49,8 +55,6 @@ export const metadata: Metadata = {
 	},
 };
 
-import Script from "next/script";
-
 export default function RootLayout({
 	children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -67,17 +71,19 @@ export default function RootLayout({
 					</AuthProvider>
 				</ThemeProvider>
 
+				<ConsentBanner />
+
+				<Script id="google-consent-default" strategy="beforeInteractive">
+					{buildConsentDefaultScript()}
+				</Script>
 				<Script
-					src="https://www.googletagmanager.com/gtag/js?id=G-X33ZHKR5M8"
+					src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ANALYTICS_MEASUREMENT_ID}`}
 					strategy="afterInteractive"
 				/>
 				<Script id="google-analytics" strategy="afterInteractive">
 					{`
-						window.dataLayer = window.dataLayer || [];
-						function gtag(){dataLayer.push(arguments);}
-						gtag('js', new Date());
-
-						gtag('config', 'G-X33ZHKR5M8');
+						window.gtag('js', new Date());
+						window.gtag('config', '${GOOGLE_ANALYTICS_MEASUREMENT_ID}');
 					`}
 				</Script>
 			</body>
