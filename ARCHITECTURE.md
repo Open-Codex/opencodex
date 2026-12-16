@@ -61,11 +61,12 @@ api.opencodex.app ── Cloudflare ── Oracle Cloud VPS ── NestJS + Neon
 | `/sitemap.xml` | `app/sitemap.ts` | Server | Revalidates every 86400 s |
 | `/robots.txt` | `app/robots.ts` | Server | — |
 
-There is no `middleware.ts`, root `error.tsx`, `loading.tsx`, `not-found.tsx` or nested
-layout; only `/p/[username]` has a route-level `error.tsx`. The only layout is
-`app/layout.tsx`. There are no Server Actions and no route handlers. The public profile
-fetches the user’s README directly from `raw.githubusercontent.com` (only the `main`
-branch, no timeout).
+There is no `middleware.ts`, root `error.tsx`, `loading.tsx` or `not-found.tsx`; only
+`/p/[username]` has a route-level `error.tsx`. `app/dashboard/layout.tsx` and
+`app/admin/layout.tsx` exist only to export `noindex` metadata; the visual shell is
+still `app/layout.tsx`. There are no Server Actions and no route handlers. The public
+profile fetches the user’s README directly from `raw.githubusercontent.com` (only the
+`main` branch, no timeout).
 
 ## 5. API access layer
 
@@ -115,14 +116,25 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 ## 7. SEO and analytics
 
-- Global metadata lives in `app/layout.tsx`: title template, Open Graph, Twitter and
-  robots directives.
-- `metadataBase` is not defined and `/og-image.png` is referenced but missing from
-  `public/` (B-WEB-04).
-- `app/sitemap.ts` hardcodes `https://opencodex.app` and uses `API_URL`; it only includes
-  featured profiles.
-- `app/robots.ts` disallows `"/dashboard/"` with a trailing slash; the real route is
-  `/dashboard`.
+- Global metadata lives in `app/layout.tsx` with `metadataBase` from `SITE_URL`
+  (`lib/site.ts`), title template, Open Graph and Twitter fields.
+- Real 1200×630 Open Graph images are generated with `next/og` (`ImageResponse`):
+  `app/opengraph-image.tsx` for the site and
+  `app/p/[username]/opengraph-image.tsx` per profile (name, role and a Featured
+  badge when `dev.featured`). Both emit absolute `og:image`/`twitter:image` URLs.
+  There is no static `/og-image.png`.
+- Profile `generateMetadata` keeps title/description and adds
+  `robots: index, follow`, canonical `/p/[username]`, `og:url` resolved against
+  `metadataBase` and `twitter:card: summary_large_image`. A missing profile returns
+  404 with `noindex`.
+- `app/sitemap.ts` uses `SITE_URL` and `API_URL`; it includes the static pages plus
+  every public profile, with featured profiles at `daily`/priority `0.9` and the rest
+  at `monthly`/priority `0.6`. `priority` and `changefreq` are sitemap hints; Google
+  does not guarantee crawl priority from them.
+- `app/robots.ts` allows `/` and disallows `/dashboard`, `/admin`, `/login` and
+  `/register`; the sitemap points to `https://opencodex.app/sitemap.xml`.
+  `app/dashboard/layout.tsx` and `app/admin/layout.tsx` also set
+  `robots: { index: false, follow: false }`.
 - GA4 (`gtag`, ID `G-X33ZHKR5M8`) is hardcoded in `app/layout.tsx`. The published privacy
   policy says there is no third-party analytics — a direct contradiction tracked as
   B-WEB-10.
@@ -131,12 +143,15 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 11 spec files and **55 passing tests** (verified 2026-12-16): API client (including
+- 15 spec files and **61 passing tests** (verified 2026-12-16): API client (including
   cache modes), API type mapping, public data helpers (cache options and error
   propagation), developer service (filters including `remoteOk`, `getMe` and cache
   options), `AuthContext`, `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading,
-  empty, error and retry), home featured states, profile error boundary and the dashboard
-  profile load, save payload with `avatarSeed`, editable seed and clearing all skills.
+  empty, error and retry), home featured states, profile error boundary, profile
+  metadata (canonical, robots, OG URL and Twitter card), robots rules, sitemap (all
+  profiles, featured priority and API fallback), private route `noindex` metadata and
+  the dashboard profile load, save payload with `avatarSeed`, editable seed and clearing
+  all skills.
 - Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
   specs opt in with `// @vitest-environment jsdom` as the first line. `globals` is off;
   `allowOnly: false` turns a stray `.only` into a failure.

@@ -26,21 +26,30 @@ export async function generateMetadata({
 }: ProfilePageProps): Promise<Metadata> {
 	const { username } = await params;
 	const dev = await getDeveloperByUsername(username);
-	if (!dev) return { title: "Developer Not Found" };
+	if (!dev) {
+		return {
+			title: "Developer Not Found",
+			robots: { index: false, follow: false },
+		};
+	}
 
 	const title = `${dev.name} — ${dev.seniority} ${dev.role}`;
-	const description = dev.bio;
+	const description =
+		dev.bio || `${dev.name} is a ${dev.seniority} ${dev.role} on OpenCodex.`;
+	const profilePath = `/p/${username}`;
 
 	return {
 		title,
 		description,
+		robots: { index: true, follow: true },
+		alternates: { canonical: profilePath },
 		openGraph: {
 			title,
 			description,
 			type: "profile",
-			url: `/p/${username}`,
+			url: profilePath,
 		},
-		twitter: { card: "summary", title, description },
+		twitter: { card: "summary_large_image", title, description },
 	};
 }
 

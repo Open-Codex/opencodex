@@ -15,7 +15,7 @@
 - **Admin panel** for the global skill catalogue (RBAC: `ADMIN` only).
 - **JWT authentication** with register/login and client-side session hydration.
 - **Geometric avatars** generated from a seed — no image uploads.
-- **SEO**: metadata templates, dynamic sitemap of featured profiles, robots rules.
+- **SEO**: `metadataBase` with canonical URLs, generated Open Graph images for the site and every profile, dynamic sitemap of all public profiles (featured prioritized) and robots rules that keep private routes out of search.
 
 ## Tech stack
 
@@ -80,7 +80,7 @@ The API must be running at `http://localhost:5000/api/v1`. The deployed API only
 
 ## Testing
 
-- 11 spec files, **55 passing tests** (verified 2026-12-16): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping, public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary and the dashboard profile load, save payload with `avatarSeed`, editable seed and clearing all skills.
+- 15 spec files, **61 passing tests** (verified 2026-12-16): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping, public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary, profile metadata (canonical, robots, OG URL, Twitter card), robots rules, sitemap (all profiles, featured priority, API fallback), private route `noindex` metadata and the dashboard profile load, save payload with `avatarSeed`, editable seed and clearing all skills.
 - Specs live in `__tests__/` next to the code under test. The default environment is `node`; a spec that touches the DOM opts in with `// @vitest-environment jsdom` as its first line.
 - `globals` is off: import `describe`/`it`/`expect` from `vitest` explicitly.
 - `allowOnly: false` makes a stray `.only` fail the suite instead of silently skipping tests.

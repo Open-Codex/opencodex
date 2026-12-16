@@ -71,8 +71,8 @@ pnpm test:coverage
 - `/dashboard` sends `avatarStyle` and the editable `avatarSeed` (≤ 64 chars) in `PATCH /developer/me`; saving always calls `POST /skill/me`, so removing every skill sends `{ skills: [] }` and clears them (API supports the empty array since Step 34 / B-WEB-06).
 - The explore `remote` toggle (`?remote=true`) is forwarded to the API as `remoteOk=true` (`GET /developer`). `language` parameters are not forwarded because the model has no language field; deferred to a later step.
 - `/p/[username]` fetches the README from `raw.githubusercontent.com` (only `main`, no timeout).
-- `app/robots.ts` disallows `"/dashboard/"` (trailing slash); the real route is `/dashboard`.
-- `/og-image.png` is referenced but missing from `public/`.
+- SEO metadata uses `SITE_URL` from `lib/site.ts` as `metadataBase`. Open Graph images are generated with `next/og`: `app/opengraph-image.tsx` (site) and `app/p/[username]/opengraph-image.tsx` (profile, with a Featured badge when `dev.featured`). Do not reintroduce `/og-image.png`; avoid glyphs outside the default font (like `★`) in OG image text because they trigger dynamic font downloads.
+- `app/robots.ts` disallows `/dashboard`, `/admin`, `/login` and `/register` (no trailing slash); `app/dashboard/layout.tsx` and `app/admin/layout.tsx` export `noindex` metadata. `app/sitemap.ts` includes every public profile, with featured profiles at `daily`/priority `0.9` and the rest at `monthly`/priority `0.6`.
 
 ## Change discipline
 
