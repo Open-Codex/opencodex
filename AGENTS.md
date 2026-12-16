@@ -68,7 +68,7 @@ pnpm test:coverage
 - Explore listing and filters fetch from the browser (`components/explore/ExploreResults.tsx` → `DeveloperService.getAll`) so the API rate limit sees the user’s IP; do not move that fetch back into a Server Component.
 - `fetchApi` defaults to `cache: "no-store"`. Only public server reads pass `next: { revalidate }`; authenticated routes and mutations must stay uncached.
 - `/dashboard` loads the own profile with `GET /developer/me` (JWT; added to the API in Step 21). Do not reintroduce the `GET /developer?limit=50` scan.
-- `/dashboard` sends `avatarStyle` (accepted by the API since Step 20, along with `avatarSeed`), but it does not persist `avatarSeed` yet (B-WEB-06 / Step 34).
+- `/dashboard` sends `avatarStyle` and the editable `avatarSeed` (≤ 64 chars) in `PATCH /developer/me`; saving always calls `POST /skill/me`, so removing every skill sends `{ skills: [] }` and clears them (API supports the empty array since Step 34 / B-WEB-06).
 - The explore `remote` toggle (`?remote=true`) is forwarded to the API as `remoteOk=true` (`GET /developer`). `language` parameters are not forwarded because the model has no language field; deferred to a later step.
 - `/p/[username]` fetches the README from `raw.githubusercontent.com` (only `main`, no timeout).
 - `app/robots.ts` disallows `"/dashboard/"` (trailing slash); the real route is `/dashboard`.

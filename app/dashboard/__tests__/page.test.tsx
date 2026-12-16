@@ -85,7 +85,7 @@ describe("DashboardPage", () => {
 		expect(screen.getByText("@ada")).toBeInTheDocument();
 	});
 
-	it("saves the profile with avatarStyle, mapped seniority and URLs", async () => {
+	it("saves the profile with avatarStyle, avatarSeed, mapped seniority and URLs", async () => {
 		const user = userEvent.setup();
 		render(<DashboardPage />);
 
@@ -115,6 +115,7 @@ describe("DashboardPage", () => {
 			location: "",
 			experienceYears: 7,
 			avatarStyle: "ABSTRACT",
+			avatarSeed: "seed-ada",
 			remoteOk: true,
 			githubUrl: "https://github.com/ada",
 			linkedinUrl: null,
@@ -129,5 +130,58 @@ describe("DashboardPage", () => {
 				body: JSON.stringify({ skills: ["TypeScript"] }),
 			}),
 		);
+	});
+
+	it("saves an empty skills array when every skill is removed", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		const badge = await screen.findByText("TypeScript");
+		const removeButton = badge.parentElement?.querySelector("button");
+		if (!removeButton) throw new Error("Remove skill button not found");
+
+		await user.click(removeButton);
+		expect(screen.queryByText("TypeScript")).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+		await waitFor(() =>
+			expect(fetchApi).toHaveBeenCalledWith(
+				"/skill/me",
+				expect.objectContaining({
+					method: "POST",
+					body: JSON.stringify({ skills: [] }),
+				}),
+			),
+		);
+	});
+
+	it("lets the developer edit avatarSeed and sends it in the profile payload", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		const seedInput = screen.getByLabelText("Avatar Seed");
+		expect(seedInput).toHaveAttribute("maxlength", "64");
+
+		await user.clear(seedInput);
+		await user.type(seedInput, "new-seed");
+		await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+		await waitFor(() =>
+			expect(fetchApi).toHaveBeenCalledWith(
+				"/developer/me",
+				expect.objectContaining({ method: "PATCH" }),
+			),
+		);
+
+		const patchCall = fetchApi.mock.calls.find(
+			([endpoint, options]) =>
+				endpoint === "/developer/me" && options?.method === "PATCH",
+		);
+		if (!patchCall) throw new Error("PATCH /developer/me was not called");
+
+		const body = JSON.parse((patchCall[1] as RequestInit).body as string);
+		expect(body.avatarSeed).toBe("new-seed");
 	});
 });

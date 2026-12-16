@@ -1,7 +1,7 @@
 # Architecture — opencodex
 
 Repo-scoped architecture of the OpenCodex Talent Hub frontend. Verified against the code
-on **2026-12-13**; it describes the current state, not the target state. Product scope,
+on **2026-12-16**; it describes the current state, not the target state. Product scope,
 the cross-repo contract and the evolution plan live in the workspace docs
 (`../OPENCODEX.md`, `../architecture.md`, `../ROADMAP.md`).
 
@@ -131,12 +131,12 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 11 spec files and **53 passing tests** (verified 2026-12-15): API client (including
+- 11 spec files and **55 passing tests** (verified 2026-12-16): API client (including
   cache modes), API type mapping, public data helpers (cache options and error
   propagation), developer service (filters including `remoteOk`, `getMe` and cache
   options), `AuthContext`, `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading,
   empty, error and retry), home featured states, profile error boundary and the dashboard
-  profile load and save payloads.
+  profile load, save payload with `avatarSeed`, editable seed and clearing all skills.
 - Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
   specs opt in with `// @vitest-environment jsdom` as the first line. `globals` is off;
   `allowOnly: false` turns a stray `.only` into a failure.
