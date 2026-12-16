@@ -27,7 +27,7 @@ const VALUES = [
 	{
 		icon: <Shield size={24} />,
 		title: "Privacy-respecting",
-		desc: "Your data is yours. We don't sell it, we don't track you, and we never will.",
+		desc: "Your data is yours. We don't sell it, and we use Google Analytics only to understand how the site is used.",
 	},
 ];
 
