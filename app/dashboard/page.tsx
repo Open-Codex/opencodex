@@ -185,6 +185,7 @@ export default function DashboardPage() {
 				location: form.location,
 				experienceYears: Number(form.experienceYears),
 				avatarStyle: form.avatarStyle.toUpperCase(),
+				avatarSeed: form.avatarSeed,
 				remoteOk: form.remoteOk,
 				githubUrl: form.githubUrl || null,
 				linkedinUrl: form.linkedinUrl || null,
@@ -192,10 +193,8 @@ export default function DashboardPage() {
 				portfolioUrl: form.portfolioUrl || null,
 			});
 
-			// Save skills
-			if (skills.length > 0) {
-				await SkillService.assignToMe(skills.map((s) => s.name));
-			}
+			// Save skills (an empty list clears all skills)
+			await SkillService.assignToMe(skills.map((s) => s.name));
 
 			setSaved(true);
 			setTimeout(() => setSaved(false), 2500);
@@ -425,7 +424,26 @@ export default function DashboardPage() {
 									</button>
 								))}
 							</div>
-							<br />
+							<div
+								style={{
+									...fieldStyle,
+									marginTop: 16,
+									textAlign: "left",
+								}}
+							>
+								<label htmlFor="avatar-seed" style={labelStyle}>
+									Avatar Seed
+								</label>
+								<input
+									id="avatar-seed"
+									className="input"
+									maxLength={64}
+									value={form.avatarSeed}
+									onChange={(e) =>
+										setForm((f) => ({ ...f, avatarSeed: e.target.value }))
+									}
+								/>
+							</div>
 							<a
 								href="https://cv.opencodex.app/"
 								target="_blank"

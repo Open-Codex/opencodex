@@ -80,7 +80,7 @@ The API must be running at `http://localhost:5000/api/v1`. The deployed API only
 
 ## Testing
 
-- 11 spec files, **53 passing tests** (verified 2026-12-15): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping, public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary and the dashboard profile load and save payloads.
+- 11 spec files, **55 passing tests** (verified 2026-12-16): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping, public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary and the dashboard profile load, save payload with `avatarSeed`, editable seed and clearing all skills.
 - Specs live in `__tests__/` next to the code under test. The default environment is `node`; a spec that touches the DOM opts in with `// @vitest-environment jsdom` as its first line.
 - `globals` is off: import `describe`/`it`/`expect` from `vitest` explicitly.
 - `allowOnly: false` makes a stray `.only` fail the suite instead of silently skipping tests.
@@ -143,7 +143,6 @@ The deploy, rollback and environment procedure lives in the workspace runbook (`
 
 Tracked with evidence in [`ARCHITECTURE.md`](./ARCHITECTURE.md) and the workspace `../architecture.md` §10:
 
-- The dashboard does not persist `avatarSeed` yet and cannot clear all skills (B-WEB-06).
 - `language` filter parameters are not sent to the API because the model has no language field; deferred to a later step.
 - `lib/data.ts` is dead mock data (B-WEB-05).
 - No root `error.tsx`/`loading.tsx`; the public profile has its own error boundary; profile README fetches have no timeout.
