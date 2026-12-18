@@ -57,7 +57,7 @@ The only route handler is `app/api/contact/route.ts` (`POST /api/contact`, Email
 - Enum display mapping lives in the frontend (`SENIORITY_MAP`, `STATUS_MAP`). The wire format is uppercase.
 - Styling: Tailwind utilities plus the design tokens in `app/globals.css`. Reuse existing utility classes; avoid adding new large inline-style objects.
 - Metadata: every public route should have a title/description. Do not remove `generateMetadata` from `/p/[username]`.
-- Accessibility: interactive elements must be real buttons/links; add `aria-pressed` for toggles.
+- Accessibility: interactive elements must be real buttons/links; add `aria-pressed` for toggles and `aria-expanded` for collapsible groups; associate form labels (or `aria-label` when the visual cue is a placeholder). The global `:focus-visible` ring in `app/globals.css` covers controls without `.btn`/`.input` focus styles.
 
 ## Auth
 

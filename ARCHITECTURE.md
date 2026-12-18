@@ -161,19 +161,22 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 21 spec files and **80 passing tests** (verified 2026-12-18): API client (including
+- 21 spec files and **92 passing tests** (verified 2026-12-18): API client (including
   cache modes), API type mapping, public data helpers (cache options and error
   propagation), developer service (filters including `remoteOk`, `getMe` and cache
-  options), `AuthContext`, `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading,
-  empty, error and retry), home featured states, profile error boundary, profile
-  metadata (canonical, robots, OG URL and Twitter card), robots rules, sitemap (all
-  profiles, featured priority and API fallback), private route `noindex` metadata,
-  privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2
-  defaults and the cookie consent banner (accept/reject, stored choice, footer reopening
-  and GA cookie cleanup), the dashboard profile load, save payload with `avatarSeed`,
-  editable seed, clearing all skills, the contact flow (route handler validation including
-  subject, EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failures,
-  page submit and error states) and the login password-recovery notice.
+  options), `AuthContext`, `FilterSidebar` (filters, `aria-pressed`, collapsible group
+  state and search label), `DeveloperGrid` (pagination keeps filters and marks the
+  current page with `aria-current`), `ExploreResults` (loading, empty, error and retry),
+  home featured states, profile error boundary, profile metadata (canonical, robots, OG
+  URL and Twitter card), robots rules, sitemap (all profiles, featured priority and API
+  fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the
+  privacy and About pages), Consent Mode v2 defaults and the cookie consent banner
+  (accept/reject, stored choice, footer reopening and GA cookie cleanup), the dashboard
+  profile load, associated labels, pressed toggles, top error alert, keyboard skill
+  suggestions, labelled remove actions, save payload with `avatarSeed`, editable seed,
+  clearing all skills, the contact flow (route handler validation including subject,
+  EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failures, page
+  submit and error states) and the login password-recovery notice.
 - Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
   specs opt in with `// @vitest-environment jsdom` as the first line. `globals` is off;
   `allowOnly: false` turns a stray `.only` into a failure.
@@ -210,7 +213,10 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   format is uppercase.
 - Use the Tailwind tokens and utility classes from `app/globals.css`; avoid new large
   inline style objects.
-- Interactive elements must be real buttons/links, with `aria-pressed` for toggles.
+- Interactive elements must be real buttons/links, with `aria-pressed` for toggles and
+  `aria-expanded` for collapsible groups; form controls need associated labels (or
+  `aria-label` when the visual cue is only a placeholder). The global `:focus-visible`
+  ring in `app/globals.css` covers controls without `.btn`/`.input` focus styles.
 - Keep `pnpm-lock.yaml` as the only lockfile: Vercel picks the package manager from it.
 
 ## 11. Known debt

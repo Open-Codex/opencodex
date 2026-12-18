@@ -429,6 +429,7 @@ export default function DashboardPage() {
 				{/* Error bar */}
 				{error && (
 					<div
+						role="alert"
 						style={{
 							display: "flex",
 							alignItems: "center",
@@ -470,6 +471,8 @@ export default function DashboardPage() {
 								{(["geometric", "abstract"] as AvatarStyle[]).map((style) => (
 									<button
 										key={style}
+										type="button"
+										aria-pressed={form.avatarStyle === style}
 										onClick={() =>
 											setForm((f) => ({ ...f, avatarStyle: style }))
 										}
@@ -536,8 +539,11 @@ export default function DashboardPage() {
 								Basic Info
 							</h2>
 							<div style={fieldStyle}>
-								<label style={labelStyle}>Display Name</label>
+								<label htmlFor="dashboard-name" style={labelStyle}>
+									Display Name
+								</label>
 								<input
+									id="dashboard-name"
 									className="input"
 									value={form.name}
 									onChange={(e) =>
@@ -553,8 +559,11 @@ export default function DashboardPage() {
 								}}
 							>
 								<div style={fieldStyle}>
-									<label style={labelStyle}>Seniority</label>
+									<label htmlFor="dashboard-seniority" style={labelStyle}>
+										Seniority
+									</label>
 									<select
+										id="dashboard-seniority"
 										className="input"
 										value={form.seniority}
 										onChange={(e) =>
@@ -567,8 +576,11 @@ export default function DashboardPage() {
 									</select>
 								</div>
 								<div style={fieldStyle}>
-									<label style={labelStyle}>Role</label>
+									<label htmlFor="dashboard-role" style={labelStyle}>
+										Role
+									</label>
 									<select
+										id="dashboard-role"
 										className="input"
 										value={form.role}
 										onChange={(e) =>
@@ -582,8 +594,11 @@ export default function DashboardPage() {
 								</div>
 							</div>
 							<div style={fieldStyle}>
-								<label style={labelStyle}>Short Bio</label>
+								<label htmlFor="dashboard-bio" style={labelStyle}>
+									Short Bio
+								</label>
 								<textarea
+									id="dashboard-bio"
 									className="input"
 									rows={3}
 									value={form.bio}
@@ -601,8 +616,11 @@ export default function DashboardPage() {
 								}}
 							>
 								<div style={fieldStyle}>
-									<label style={labelStyle}>Location</label>
+									<label htmlFor="dashboard-location" style={labelStyle}>
+										Location
+									</label>
 									<input
+										id="dashboard-location"
 										className="input"
 										placeholder="e.g. London, UK"
 										value={form.location}
@@ -612,8 +630,14 @@ export default function DashboardPage() {
 									/>
 								</div>
 								<div style={fieldStyle}>
-									<label style={labelStyle}>Years of Experience</label>
+									<label
+										htmlFor="dashboard-experience-years"
+										style={labelStyle}
+									>
+										Years of Experience
+									</label>
 									<input
+										id="dashboard-experience-years"
 										type="number"
 										min="0"
 										className="input"
@@ -627,7 +651,7 @@ export default function DashboardPage() {
 									/>
 								</div>
 								<div style={fieldStyle}>
-									<label style={labelStyle} />
+									<span aria-hidden="true" style={labelStyle} />
 									<label
 										style={{
 											display: "flex",
@@ -669,8 +693,11 @@ export default function DashboardPage() {
 								}}
 							>
 								<div style={fieldStyle}>
-									<label style={labelStyle}>GitHub URL</label>
+									<label htmlFor="dashboard-github-url" style={labelStyle}>
+										GitHub URL
+									</label>
 									<input
+										id="dashboard-github-url"
 										className="input"
 										placeholder="https://github.com/..."
 										value={form.githubUrl}
@@ -680,8 +707,11 @@ export default function DashboardPage() {
 									/>
 								</div>
 								<div style={fieldStyle}>
-									<label style={labelStyle}>LinkedIn URL</label>
+									<label htmlFor="dashboard-linkedin-url" style={labelStyle}>
+										LinkedIn URL
+									</label>
 									<input
+										id="dashboard-linkedin-url"
 										className="input"
 										placeholder="https://linkedin.com/in/..."
 										value={form.linkedinUrl}
@@ -691,8 +721,11 @@ export default function DashboardPage() {
 									/>
 								</div>
 								<div style={fieldStyle}>
-									<label style={labelStyle}>Twitter / X URL</label>
+									<label htmlFor="dashboard-twitter-url" style={labelStyle}>
+										Twitter / X URL
+									</label>
 									<input
+										id="dashboard-twitter-url"
 										className="input"
 										placeholder="https://twitter.com/..."
 										value={form.twitterUrl}
@@ -702,8 +735,11 @@ export default function DashboardPage() {
 									/>
 								</div>
 								<div style={fieldStyle}>
-									<label style={labelStyle}>Personal Portfolio</label>
+									<label htmlFor="dashboard-portfolio-url" style={labelStyle}>
+										Personal Portfolio
+									</label>
 									<input
+										id="dashboard-portfolio-url"
 										className="input"
 										placeholder="https://..."
 										value={form.portfolioUrl}
@@ -735,6 +771,8 @@ export default function DashboardPage() {
 									>
 										<SkillBadge skill={skill} />
 										<button
+											type="button"
+											aria-label={`Remove ${skill.name}`}
 											onClick={() => removeSkill(skill.name)}
 											style={{
 												background: "none",
@@ -750,9 +788,21 @@ export default function DashboardPage() {
 									</div>
 								))}
 							</div>
-							<div style={{ position: "relative" }}>
+							<div
+								style={{ position: "relative" }}
+								onBlur={(event) => {
+									const nextTarget = event.relatedTarget;
+									if (
+										!(nextTarget instanceof Node) ||
+										!event.currentTarget.contains(nextTarget)
+									) {
+										setIsSkillDropdownOpen(false);
+									}
+								}}
+							>
 								<input
 									className="input"
+									aria-label="Search and add a skill"
 									placeholder="Search and add a skill..."
 									value={newSkill}
 									onChange={(e) => {
@@ -760,9 +810,9 @@ export default function DashboardPage() {
 										setIsSkillDropdownOpen(true);
 									}}
 									onFocus={() => setIsSkillDropdownOpen(true)}
-									onBlur={() =>
-										setTimeout(() => setIsSkillDropdownOpen(false), 200)
-									}
+									onKeyDown={(e) => {
+										if (e.key === "Escape") setIsSkillDropdownOpen(false);
+									}}
 									style={{ width: "100%" }}
 								/>
 								{isSkillDropdownOpen && (
@@ -801,17 +851,26 @@ export default function DashboardPage() {
 												);
 											}
 											return filtered.map((skill) => (
-												<div
+												<button
 													key={skill.name}
+													type="button"
 													onClick={() => addSkill(skill)}
+													onMouseDown={(e) => e.preventDefault()}
 													style={{
+														display: "block",
+														width: "100%",
+														textAlign: "left",
 														padding: "10px 12px",
 														cursor: "pointer",
+														background: "transparent",
+														border: "none",
 														borderBottom: "1px solid var(--border-base)",
+														color: "inherit",
+														font: "inherit",
 													}}
 												>
 													<SkillBadge skill={skill} size="sm" />
-												</div>
+												</button>
 											));
 										})()}
 									</div>
@@ -832,12 +891,16 @@ export default function DashboardPage() {
 								<h2 style={{ fontSize: 15, fontWeight: 700 }}>README</h2>
 								<div style={{ display: "flex", gap: 6 }}>
 									<button
+										type="button"
+										aria-pressed={readmeMode === "edit"}
 										onClick={() => setReadmeMode("edit")}
 										className={`btn btn-sm ${readmeMode === "edit" ? "btn-primary" : "btn-ghost"}`}
 									>
 										<Edit3 size={13} /> Edit
 									</button>
 									<button
+										type="button"
+										aria-pressed={readmeMode === "preview"}
 										onClick={() => setReadmeMode("preview")}
 										className={`btn btn-sm ${readmeMode === "preview" ? "btn-primary" : "btn-ghost"}`}
 									>
@@ -848,6 +911,7 @@ export default function DashboardPage() {
 							{readmeMode === "edit" ? (
 								<textarea
 									className="input font-mono"
+									aria-label="README"
 									rows={12}
 									value={form.readme}
 									onChange={(e) =>
@@ -881,7 +945,11 @@ export default function DashboardPage() {
 								}}
 							>
 								<h2 style={{ fontSize: 15, fontWeight: 700 }}>Projects</h2>
-								<button onClick={addProject} className="btn btn-ghost btn-sm">
+								<button
+									type="button"
+									onClick={addProject}
+									className="btn btn-ghost btn-sm"
+								>
 									<Plus size={14} /> Add Project
 								</button>
 							</div>
@@ -907,6 +975,7 @@ export default function DashboardPage() {
 										>
 											<input
 												className="input"
+												aria-label="Project title"
 												placeholder="Project title"
 												value={project.title}
 												onChange={(e) =>
@@ -916,6 +985,7 @@ export default function DashboardPage() {
 												style={{ fontWeight: 600, fontSize: 14 }}
 											/>
 											<button
+												type="button"
 												onClick={() => removeProject(project.id)}
 												aria-label={
 													project.isNew
@@ -938,6 +1008,7 @@ export default function DashboardPage() {
 										</div>
 										<textarea
 											className="input"
+											aria-label="Project description"
 											rows={2}
 											placeholder="Description…"
 											value={project.description}
@@ -961,6 +1032,7 @@ export default function DashboardPage() {
 										>
 											<input
 												className="input"
+												aria-label="Project GitHub URL"
 												placeholder="GitHub URL"
 												value={project.repoUrl}
 												onChange={(e) =>
@@ -971,6 +1043,7 @@ export default function DashboardPage() {
 											/>
 											<input
 												className="input"
+												aria-label="Project production URL"
 												placeholder="Production URL"
 												value={project.productionUrl}
 												onChange={(e) =>

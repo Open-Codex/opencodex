@@ -60,4 +60,23 @@ describe("FilterSidebar", () => {
 
 		await waitFor(() => expect(push).toHaveBeenCalledWith("/explore"));
 	});
+
+	it("exposes filter group state and labels the technology search", async () => {
+		const user = userEvent.setup();
+		render(<FilterSidebar />);
+
+		const technology = screen.getByRole("button", { name: "Technology" });
+		expect(technology).toHaveAttribute("aria-expanded", "true");
+		expect(technology).toHaveAttribute("aria-controls");
+		expect(
+			screen.getByRole("textbox", { name: "Search technology" }),
+		).toBeInTheDocument();
+
+		await user.click(technology);
+
+		expect(technology).toHaveAttribute("aria-expanded", "false");
+		expect(
+			screen.queryByRole("textbox", { name: "Search technology" }),
+		).not.toBeInTheDocument();
+	});
 });

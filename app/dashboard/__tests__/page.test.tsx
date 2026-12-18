@@ -55,8 +55,13 @@ function stubApi() {
 			if (endpoint === "/skill/me" && options?.method === "POST") {
 				return Promise.resolve(undefined);
 			}
-			if (endpoint === "/project/me" || endpoint === "/skill") {
+			if (endpoint === "/project/me") {
 				return Promise.resolve([]);
+			}
+			if (endpoint === "/skill") {
+				return Promise.resolve([
+					{ id: "skill-rust", name: "Rust", category: "LANGUAGE" },
+				]);
 			}
 			if (endpoint === "/project" && options?.method === "POST") {
 				const body = JSON.parse(String(options.body));
@@ -392,5 +397,115 @@ describe("DashboardPage", () => {
 				screen.queryByRole("button", { name: /create project/i }),
 			).not.toBeInTheDocument(),
 		);
+	});
+
+	it("associates profile and project fields with accessible labels", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		expect(screen.getByLabelText("Display Name")).toHaveValue("Ada Lovelace");
+		expect(screen.getByLabelText("Seniority")).toBeInTheDocument();
+		expect(screen.getByLabelText("Role")).toBeInTheDocument();
+		expect(screen.getByLabelText("Short Bio")).toBeInTheDocument();
+		expect(screen.getByLabelText("Location")).toBeInTheDocument();
+		expect(screen.getByLabelText("Years of Experience")).toHaveValue(7);
+		expect(screen.getByLabelText("Open to Remote Work")).toBeChecked();
+		expect(screen.getByLabelText("GitHub URL")).toHaveValue(
+			"https://github.com/ada",
+		);
+		expect(screen.getByLabelText("LinkedIn URL")).toBeInTheDocument();
+		expect(screen.getByLabelText("Twitter / X URL")).toBeInTheDocument();
+		expect(screen.getByLabelText("Personal Portfolio")).toHaveValue(
+			"https://ada.dev",
+		);
+		expect(
+			screen.getByLabelText("Search and add a skill"),
+		).toBeInTheDocument();
+		expect(screen.getByLabelText("README")).toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: /add project/i }));
+		expect(screen.getByLabelText("Project title")).toBeInTheDocument();
+		expect(screen.getByLabelText("Project description")).toBeInTheDocument();
+		expect(screen.getByLabelText("Project GitHub URL")).toBeInTheDocument();
+		expect(
+			screen.getByLabelText("Project production URL"),
+		).toBeInTheDocument();
+	});
+
+	it("exposes pressed state on avatar style and README mode toggles", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+
+		const geometric = screen.getByRole("button", { name: /geometric/i });
+		const abstract = screen.getByRole("button", { name: /abstract/i });
+		expect(abstract).toHaveAttribute("aria-pressed", "true");
+		expect(geometric).toHaveAttribute("aria-pressed", "false");
+
+		await user.click(geometric);
+		expect(geometric).toHaveAttribute("aria-pressed", "true");
+		expect(abstract).toHaveAttribute("aria-pressed", "false");
+
+		const edit = screen.getByRole("button", { name: /edit/i });
+		const preview = screen.getByRole("button", { name: /preview/i });
+		expect(edit).toHaveAttribute("aria-pressed", "true");
+		expect(preview).toHaveAttribute("aria-pressed", "false");
+
+		await user.click(preview);
+		expect(preview).toHaveAttribute("aria-pressed", "true");
+		expect(edit).toHaveAttribute("aria-pressed", "false");
+	});
+
+	it("adds a skill from the suggestions with the keyboard and labels remove actions", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		expect(
+			screen.getByRole("button", { name: "Remove TypeScript" }),
+		).toBeInTheDocument();
+
+		const search = screen.getByLabelText("Search and add a skill");
+		await user.click(search);
+		await user.type(search, "Rust");
+
+		const option = await screen.findByRole("button", { name: "Rust" });
+		await user.tab();
+		expect(option).toHaveFocus();
+		await user.keyboard("{Enter}");
+
+		expect(
+			screen.queryByRole("button", { name: "Rust" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Remove Rust" }),
+		).toBeInTheDocument();
+	});
+
+	it("announces profile save errors in the top alert", async () => {
+		fetchApi.mockImplementation(
+			(endpoint: string, options?: RequestInit): Promise<unknown> => {
+				if (endpoint === "/developer/me" && options?.method === "PATCH") {
+					return Promise.reject(new Error("Save failed"));
+				}
+				if (endpoint === "/developer/me") {
+					return Promise.resolve(apiDeveloper());
+				}
+				if (endpoint === "/project/me" || endpoint === "/skill") {
+					return Promise.resolve([]);
+				}
+				return Promise.reject(new Error(`Unexpected call: ${endpoint}`));
+			},
+		);
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+		const alert = await screen.findByRole("alert");
+		expect(alert).toHaveTextContent("Save failed");
 	});
 });

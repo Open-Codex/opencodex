@@ -27,4 +27,26 @@ describe("DeveloperGrid", () => {
 			"?stack=React&seniority=SENIOR&page=3",
 		);
 	});
+
+	it("marks the active pagination page for assistive technology", () => {
+		render(
+			<DeveloperGrid
+				developers={[developer()]}
+				total={25}
+				page={2}
+				totalPages={3}
+			/>,
+		);
+
+		expect(
+			screen.getByRole("navigation", { name: "Pagination" }),
+		).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "2" })).toHaveAttribute(
+			"aria-current",
+			"page",
+		);
+		expect(screen.getByRole("link", { name: "1" })).not.toHaveAttribute(
+			"aria-current",
+		);
+	});
 });
