@@ -104,6 +104,13 @@ body {
   transition: background-color var(--transition-base), color var(--transition-base);
 }
 
+/* Visible keyboard focus for interactive elements without a component style.
+   The component classes below (.btn, .input) can refine or replace it. */
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
 /* ─────────────────────────────────────────
    SCROLLBAR
 ───────────────────────────────────────── */

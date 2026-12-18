@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useId, useState, useTransition } from "react";
 import { SlidersHorizontal, X, ChevronDown } from "lucide-react";
 import {
   ALL_ROLES,
@@ -17,9 +17,13 @@ function FilterGroup({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(true);
+  const panelId = useId();
   return (
     <div style={{ borderBottom: "1px solid var(--border-base)", paddingBottom: 16 }}>
       <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
         onClick={() => setOpen(!open)}
         style={{
           display: "flex",
@@ -45,7 +49,7 @@ function FilterGroup({
           }}
         />
       </button>
-      {open && children}
+      {open && <div id={panelId}>{children}</div>}
     </div>
   );
 }
@@ -159,6 +163,7 @@ export function FilterSidebar() {
       <FilterGroup label="Technology">
         <input
           className="input"
+          aria-label="Search technology"
           placeholder="Search tech... (e.g. React)"
           value={get("stack")}
           onChange={(e) => setFilter("stack", e.target.value)}

@@ -78,7 +78,8 @@ export function DeveloperGrid({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div
+        <nav
+          aria-label="Pagination"
           style={{
             display: "flex",
             alignItems: "center",
@@ -87,7 +88,7 @@ export function DeveloperGrid({
           }}
         >
           <PaginationLinks page={page} totalPages={totalPages} query={query} />
-        </div>
+        </nav>
       )}
     </div>
   );
@@ -116,6 +117,7 @@ function PaginationLinks({
         <a
           key={p}
           href={hrefFor(p)}
+          aria-current={p === page ? "page" : undefined}
           style={{
             width: 36,
             height: 36,
