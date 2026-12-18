@@ -57,6 +57,16 @@ function stubApi() {
 			if (endpoint === "/project/me" || endpoint === "/skill") {
 				return Promise.resolve([]);
 			}
+			if (endpoint === "/project" && options?.method === "POST") {
+				const body = JSON.parse(String(options.body));
+				return Promise.resolve({
+					id: "project-created-1",
+					title: body.title,
+					description: body.description,
+					repoUrl: body.repoUrl ?? null,
+					productionUrl: body.productionUrl ?? null,
+				});
+			}
 			return Promise.reject(
 				new Error(`Unexpected call: ${options?.method ?? "GET"} ${endpoint}`),
 			);
@@ -183,5 +193,147 @@ describe("DashboardPage", () => {
 
 		const body = JSON.parse((patchCall[1] as RequestInit).body as string);
 		expect(body.avatarSeed).toBe("new-seed");
+	});
+
+	it("adds a project draft locally without creating it on the API", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		await user.click(screen.getByRole("button", { name: /add project/i }));
+
+		expect(screen.getByPlaceholderText("Project title")).toHaveValue("");
+		expect(screen.getByPlaceholderText("Description…")).toHaveValue("");
+		expect(
+			fetchApi.mock.calls.some(
+				([endpoint, options]) =>
+					endpoint === "/project" &&
+					(options as RequestInit | undefined)?.method === "POST",
+			),
+		).toBe(false);
+	});
+
+	it("does not PATCH a draft project on blur", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		await user.click(screen.getByRole("button", { name: /add project/i }));
+		const title = screen.getByPlaceholderText("Project title");
+		await user.type(title, "Portfolio");
+		await user.tab();
+
+		expect(
+			fetchApi.mock.calls.some(
+				([endpoint, options]) =>
+					String(endpoint).startsWith("/project/") &&
+					["PATCH", "DELETE"].includes(
+						(options as RequestInit | undefined)?.method ?? "",
+					),
+			),
+		).toBe(false);
+	});
+
+	it("creates a draft project only when Create Project is submitted", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		await user.click(screen.getByRole("button", { name: /add project/i }));
+		await user.type(screen.getByPlaceholderText("Project title"), "OpenCodex");
+		await user.type(
+			screen.getByPlaceholderText("Description…"),
+			"Talent hub",
+		);
+		await user.type(
+			screen.getByPlaceholderText("GitHub URL"),
+			"https://github.com/Open-Codex/opencodex",
+		);
+		await user.type(
+			screen.getByPlaceholderText("Production URL"),
+			"https://opencodex.app",
+		);
+
+		expect(
+			fetchApi.mock.calls.some(
+				([endpoint, options]) =>
+					endpoint === "/project" &&
+					(options as RequestInit | undefined)?.method === "POST",
+			),
+		).toBe(false);
+
+		await user.click(
+			screen.getByRole("button", { name: /create project/i }),
+		);
+
+		await waitFor(() =>
+			expect(fetchApi).toHaveBeenCalledWith(
+				"/project",
+				expect.objectContaining({ method: "POST" }),
+			),
+		);
+		const createCall = fetchApi.mock.calls.find(
+			([endpoint, options]) =>
+				endpoint === "/project" &&
+				(options as RequestInit | undefined)?.method === "POST",
+		);
+		if (!createCall) throw new Error("POST /project was not called");
+		expect(
+			JSON.parse((createCall[1] as RequestInit).body as string),
+		).toEqual({
+			title: "OpenCodex",
+			description: "Talent hub",
+			repoUrl: "https://github.com/Open-Codex/opencodex",
+			productionUrl: "https://opencodex.app",
+		});
+		expect(
+			screen.queryByRole("button", { name: /create project/i }),
+		).not.toBeInTheDocument();
+	});
+
+	it("discards a draft project locally without calling DELETE", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		await user.click(screen.getByRole("button", { name: /add project/i }));
+		expect(screen.getByPlaceholderText("Project title")).toBeInTheDocument();
+
+		await user.click(
+			screen.getByRole("button", { name: /discard draft/i }),
+		);
+
+		expect(
+			screen.queryByPlaceholderText("Project title"),
+		).not.toBeInTheDocument();
+		expect(
+			fetchApi.mock.calls.some(
+				([endpoint, options]) =>
+					String(endpoint).startsWith("/project/") &&
+					(options as RequestInit | undefined)?.method === "DELETE",
+			),
+		).toBe(false);
+	});
+
+	it("does not create a draft project without a title", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		await user.click(screen.getByRole("button", { name: /add project/i }));
+		await user.click(
+			screen.getByRole("button", { name: /create project/i }),
+		);
+
+		expect(
+			await screen.findByText("Project title is required"),
+		).toBeInTheDocument();
+		expect(
+			fetchApi.mock.calls.some(
+				([endpoint, options]) =>
+					endpoint === "/project" &&
+					(options as RequestInit | undefined)?.method === "POST",
+			),
+		).toBe(false);
 	});
 });
