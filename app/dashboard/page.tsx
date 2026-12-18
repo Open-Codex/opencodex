@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { AvatarDisplay } from "@/components/ui/AvatarDisplay";
 import { SkillBadge } from "@/components/ui/SkillBadge";
@@ -69,6 +69,10 @@ export default function DashboardPage() {
 	const [skills, setSkills] = useState<Skill[]>([]);
 	const [availableSkills, setAvailableSkills] = useState<Skill[]>([]);
 	const [projects, setProjects] = useState<ProjectForm[]>([]);
+	const [creatingProjectId, setCreatingProjectId] = useState<string | null>(
+		null,
+	);
+	const draftSequence = useRef(0);
 	const [newSkill, setNewSkill] = useState("");
 	const [isSkillDropdownOpen, setIsSkillDropdownOpen] = useState(false);
 	const [readmeMode, setReadmeMode] = useState<"edit" | "preview">("edit");
@@ -221,28 +225,63 @@ export default function DashboardPage() {
 	const removeSkill = (name: string) =>
 		setSkills((s) => s.filter((sk) => sk.name !== name));
 
-	const addProject = async () => {
+	const addProject = () => {
+		draftSequence.current += 1;
+		setProjects((p) => [
+			...p,
+			{
+				id: `draft-${draftSequence.current}`,
+				title: "",
+				description: "",
+				repoUrl: "",
+				productionUrl: "",
+				isNew: true,
+			},
+		]);
+	};
+
+	const createProject = async (id: string) => {
+		const proj = projects.find((p) => p.id === id);
+		if (!proj || !proj.isNew) return;
+		if (!proj.title.trim()) {
+			setError("Project title is required");
+			return;
+		}
+		setError("");
+		setCreatingProjectId(id);
 		try {
 			const created = await ProjectService.create({
-				title: "New Project",
-				description: "Description...",
+				title: proj.title,
+				description: proj.description,
+				repoUrl: proj.repoUrl || undefined,
+				productionUrl: proj.productionUrl || undefined,
 			});
-			setProjects((p) => [
-				...p,
-				{
-					id: created.id,
-					title: created.title,
-					description: created.description,
-					repoUrl: created.repoUrl ?? "",
-					productionUrl: created.productionUrl ?? "",
-				},
-			]);
+			setProjects((p) =>
+				p.map((pr) =>
+					pr.id === id
+						? {
+								id: created.id,
+								title: created.title,
+								description: created.description,
+								repoUrl: created.repoUrl ?? "",
+								productionUrl: created.productionUrl ?? "",
+							}
+						: pr,
+				),
+			);
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Failed to create project");
+		} finally {
+			setCreatingProjectId(null);
 		}
 	};
 
 	const removeProject = async (id: string) => {
+		const proj = projects.find((p) => p.id === id);
+		if (proj?.isNew) {
+			setProjects((p) => p.filter((pr) => pr.id !== id));
+			return;
+		}
 		try {
 			await ProjectService.remove(id);
 			setProjects((p) => p.filter((pr) => pr.id !== id));
@@ -253,7 +292,7 @@ export default function DashboardPage() {
 
 	const saveProject = async (id: string) => {
 		const proj = projects.find((p) => p.id === id);
-		if (!proj) return;
+		if (!proj || proj.isNew) return;
 		try {
 			await ProjectService.update(id, {
 				title: proj.title,
@@ -845,6 +884,11 @@ export default function DashboardPage() {
 											/>
 											<button
 												onClick={() => removeProject(project.id)}
+												aria-label={
+													project.isNew
+														? "Discard draft"
+														: "Delete project"
+												}
 												style={{
 													marginLeft: 8,
 													background: "none",
@@ -907,6 +951,26 @@ export default function DashboardPage() {
 												style={{ fontSize: 13 }}
 											/>
 										</div>
+										{project.isNew && (
+											<div
+												style={{
+													display: "flex",
+													justifyContent: "flex-end",
+													marginTop: 10,
+												}}
+											>
+												<button
+													onClick={() => createProject(project.id)}
+													disabled={creatingProjectId === project.id}
+													className="btn btn-primary btn-sm"
+												>
+													<Save size={14} />{" "}
+													{creatingProjectId === project.id
+														? "Creating…"
+														: "Create Project"}
+												</button>
+											</div>
+										)}
 									</div>
 								))}
 							</div>
