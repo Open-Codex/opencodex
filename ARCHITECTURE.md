@@ -108,7 +108,6 @@ Browser (explore results, dashboard, auth)
   `GET /developer?...` from the browser, so the API rate limit sees the user’s IP
   instead of Vercel’s egress IP. The UI distinguishes loading, error (with retry) and
   empty results.
-- `lib/data.ts` holds 747 lines of dead mock data; do not import it (B-WEB-05).
 
 ## 6. Authentication model
 
@@ -228,8 +227,6 @@ debt:
 - Seniority/role lists duplicated across register, dashboard and `mock-actions`.
 - `mapApiDeveloperToFrontend` fills `country`, `languages` and `tags` with empty values
   the API does not expose.
-- Unused dependencies: `@radix-ui/react-slot`, `class-variance-authority`, `clsx`,
-  `tailwind-merge`; Next scaffolding SVGs in `public/`.
 - No root `error.tsx`/`loading.tsx`; the public profile has its own error boundary;
   README fetches without timeout.
 - Password recovery is not implemented; `/login` shows "Forgot password? Coming soon" and

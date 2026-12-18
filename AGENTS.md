@@ -43,7 +43,6 @@ pnpm test:coverage
 | `lib/types.ts` | UI domain types |
 | `lib/mock-actions.ts` | Server-side cached public data helpers (featured/profile) |
 | `lib/api/contact.service.ts` | Contact form submission to the same-origin route handler |
-| `lib/data.ts` | Dead mock data — do not import |
 
 The only route handler is `app/api/contact/route.ts` (`POST /api/contact`, EmailJS).
 
