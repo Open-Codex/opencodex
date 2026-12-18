@@ -40,6 +40,7 @@ describe("POST /api/contact", () => {
 			jsonRequest({
 				name: " Ada ",
 				email: " ada@example.com ",
+				subject: " Hello ",
 				message: "Hello there",
 			}),
 		);
@@ -57,6 +58,7 @@ describe("POST /api/contact", () => {
 			template_params: {
 				name: "Ada",
 				email: "ada@example.com",
+				subject: "Hello",
 				message: "Hello there",
 			},
 		});
@@ -70,6 +72,7 @@ describe("POST /api/contact", () => {
 			jsonRequest({
 				name: "Ada",
 				email: "ada@example.com",
+				subject: "Hello",
 				message: "Hello",
 			}),
 		);
@@ -83,7 +86,12 @@ describe("POST /api/contact", () => {
 
 	it("rejects invalid payloads without calling EmailJS", async () => {
 		const res = await POST(
-			jsonRequest({ name: "", email: "not-an-email", message: "" }),
+			jsonRequest({
+				name: "",
+				email: "not-an-email",
+				subject: "Hello",
+				message: "",
+			}),
 		);
 
 		expect(res.status).toBe(400);
@@ -91,6 +99,35 @@ describe("POST /api/contact", () => {
 		await expect(res.json()).resolves.toMatchObject({
 			error: expect.any(String),
 		});
+	});
+
+	it("rejects a missing or too-long subject", async () => {
+		const missing = await POST(
+			jsonRequest({
+				name: "Ada",
+				email: "ada@example.com",
+				subject: "   ",
+				message: "Hello",
+			}),
+		);
+		expect(missing.status).toBe(400);
+		await expect(missing.json()).resolves.toEqual({
+			error: "Subject is required.",
+		});
+
+		const tooLong = await POST(
+			jsonRequest({
+				name: "Ada",
+				email: "ada@example.com",
+				subject: "S".repeat(201),
+				message: "Hello",
+			}),
+		);
+		expect(tooLong.status).toBe(400);
+		await expect(tooLong.json()).resolves.toEqual({
+			error: "Subject is too long.",
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it("rejects a non-JSON body", async () => {
@@ -112,6 +149,7 @@ describe("POST /api/contact", () => {
 			jsonRequest({
 				name: "Ada",
 				email: "ada@example.com",
+				subject: "Hello",
 				message: "Hello",
 			}),
 		);
@@ -127,6 +165,7 @@ describe("POST /api/contact", () => {
 			jsonRequest({
 				name: "Ada",
 				email: "ada@example.com",
+				subject: "Hello",
 				message: "Hello",
 			}),
 		);
@@ -145,6 +184,7 @@ describe("POST /api/contact", () => {
 			jsonRequest({
 				name: "Ada",
 				email: "ada@example.com",
+				subject: "Hello",
 				message: "Hello",
 			}),
 		);

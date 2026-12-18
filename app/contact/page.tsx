@@ -15,7 +15,12 @@ const FALLBACK_ERROR =
   "Unable to send your message right now. Please try again later.";
 
 export default function ContactPage() {
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    subject: "",
+    message: "",
+  });
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -28,6 +33,7 @@ export default function ContactPage() {
       await sendContactMessage({
         name: form.name.trim(),
         email: form.email.trim(),
+        subject: form.subject.trim(),
         message: form.message.trim(),
       });
       setSent(true);
@@ -220,6 +226,19 @@ export default function ContactPage() {
                     placeholder="alice@example.com"
                     onChange={(e) =>
                       setForm((f) => ({ ...f, email: e.target.value }))
+                    }
+                  />
+                </div>
+                <div style={fieldStyle}>
+                  <label style={labelStyle}>Subject</label>
+                  <input
+                    required
+                    maxLength={200}
+                    className="input"
+                    value={form.subject}
+                    placeholder="How can we help?"
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, subject: e.target.value }))
                     }
                   />
                 </div>
