@@ -42,14 +42,17 @@ pnpm test:coverage
 | `lib/api/` | HTTP client and per-domain services |
 | `lib/types.ts` | UI domain types |
 | `lib/mock-actions.ts` | Server-side cached public data helpers (featured/profile) |
+| `lib/api/contact.service.ts` | Contact form submission to the same-origin route handler |
 | `lib/data.ts` | Dead mock data — do not import |
+
+The only route handler is `app/api/contact/route.ts` (`POST /api/contact`, EmailJS).
 
 ## Conventions
 
 - Tabs for indentation in `lib/` and `components/`; match the file you touch.
 - Import alias `@/*`.
 - Default to Server Components. Add `"use client"` only for state, effects, browser APIs or event handlers.
-- All HTTP goes through `lib/api/client.ts` → `fetchApi`. Never call `fetch` directly in a component or page, and never hardcode the API base URL.
+- API HTTP goes through `lib/api/client.ts` → `fetchApi`. Never call `fetch` directly in a component or page, and never hardcode the API base URL. Same-origin Next route handlers (only `POST /api/contact`) are called from `lib/api/contact.service.ts`.
 - Add one function per endpoint in the matching `lib/api/*.service.ts`; keep DTO mapping in `lib/api/types.ts`.
 - Enum display mapping lives in the frontend (`SENIORITY_MAP`, `STATUS_MAP`). The wire format is uppercase.
 - Styling: Tailwind utilities plus the design tokens in `app/globals.css`. Reuse existing utility classes; avoid adding new large inline-style objects.
@@ -74,6 +77,8 @@ pnpm test:coverage
 - SEO metadata uses `SITE_URL` from `lib/site.ts` as `metadataBase`. Open Graph images are generated with `next/og`: `app/opengraph-image.tsx` (site) and `app/p/[username]/opengraph-image.tsx` (profile, with a Featured badge when `dev.featured`). Do not reintroduce `/og-image.png`; avoid glyphs outside the default font (like `★`) in OG image text because they trigger dynamic font downloads.
 - `app/robots.ts` disallows `/dashboard`, `/admin`, `/login` and `/register` (no trailing slash); `app/dashboard/layout.tsx` and `app/admin/layout.tsx` export `noindex` metadata. `app/sitemap.ts` includes every public profile, with featured profiles at `daily`/priority `0.9` and the rest at `monthly`/priority `0.6`.
 - GA4 is gated by Google Consent Mode v2. `lib/consent.ts` builds the `beforeInteractive` default script in `app/layout.tsx` (all four v2 fields denied; stored `localStorage["oct_consent"]` can grant only `analytics_storage`) and the update payload keeps ad fields denied. The banner and footer "Cookie settings" live in `components/layout/CookieConsent.tsx`; the banner renders `null` while the server snapshot is `loading` to avoid a hydration mismatch, and rejecting/withdrawing clears `_ga*` cookies.
+- `/contact` posts through `lib/api/contact.service.ts` to the same-origin route handler `POST /api/contact` (`app/api/contact/route.ts`), which validates `{ name, email, message }` and calls EmailJS REST (`https://api.emailjs.com/api/v1.0/email/send`) with `PUBLIC_EMAILJS_SERVICE_ID`, `PUBLIC_EMAILJS_TEMPLATE_ID` and `PUBLIC_EMAILJS_PUBLIC_KEY`. Those variables are server-only: `PUBLIC_` is not `NEXT_PUBLIC_`, so Next.js does not inline them into client bundles; never read them in client components. Template params are `name`, `email`, `message`. EmailJS needs a connected email service and Account → Security → API access from server-side environments enabled; otherwise the route returns 502/500 and the form shows an error with `contact@opencodex.app` as fallback.
+- `/login` shows "Forgot password? Coming soon" as a non-interactive note with no link. Password recovery has no API endpoint yet and is tracked as standby in the workspace roadmap; do not restore the dead `href="#"` link.
 
 ## Change discipline
 

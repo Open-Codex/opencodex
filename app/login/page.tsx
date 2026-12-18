@@ -171,16 +171,15 @@ export default function LoginPage() {
 							>
 								Password
 							</label>
-							<Link
-								href="#"
+							<span
+								title="Password recovery is coming soon."
 								style={{
 									fontSize: 12,
-									color: "var(--brand-primary)",
-									textDecoration: "none",
+									color: "var(--text-muted)",
 								}}
 							>
-								Forgot password?
-							</Link>
+								Forgot password? Coming soon
+							</span>
 						</div>
 						<input
 							type="password"
