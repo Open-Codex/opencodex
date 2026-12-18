@@ -2,7 +2,7 @@ import type { ContactMessageInput } from "@/lib/api/contact.service";
 
 const EMAILJS_ENDPOINT = "https://api.emailjs.com/api/v1.0/email/send";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const LIMITS = { name: 100, email: 254, message: 2000 };
+const LIMITS = { name: 100, email: 254, subject: 200, message: 2000 };
 const SEND_ERROR =
 	"Unable to send your message right now. Please try again later.";
 
@@ -13,18 +13,20 @@ function parseContactMessage(
 		return { error: "Invalid request body." };
 	}
 
-	const { name, email, message } = input as Record<string, unknown>;
+	const { name, email, subject, message } = input as Record<string, unknown>;
 	if (
 		typeof name !== "string" ||
 		typeof email !== "string" ||
+		typeof subject !== "string" ||
 		typeof message !== "string"
 	) {
-		return { error: "Name, email and message are required." };
+		return { error: "Name, email, subject and message are required." };
 	}
 
 	const data = {
 		name: name.trim(),
 		email: email.trim(),
+		subject: subject.trim(),
 		message: message.trim(),
 	};
 	if (!data.name) return { error: "Name is required." };
@@ -33,6 +35,10 @@ function parseContactMessage(
 		return { error: "A valid email address is required." };
 	}
 	if (data.email.length > LIMITS.email) return { error: "Email is too long." };
+	if (!data.subject) return { error: "Subject is required." };
+	if (data.subject.length > LIMITS.subject) {
+		return { error: "Subject is too long." };
+	}
 	if (!data.message) return { error: "Message is required." };
 	if (data.message.length > LIMITS.message) {
 		return { error: "Message is too long." };

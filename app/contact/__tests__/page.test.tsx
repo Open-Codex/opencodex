@@ -29,6 +29,10 @@ describe("ContactPage", () => {
 			"ada@example.com",
 		);
 		await user.type(
+			screen.getByPlaceholderText("How can we help?"),
+			"Question about OpenCodex",
+		);
+		await user.type(
 			screen.getByPlaceholderText(/Tell us what's on your mind/i),
 			"Hello from tests",
 		);
@@ -51,6 +55,7 @@ describe("ContactPage", () => {
 			body: JSON.stringify({
 				name: "Ada Lovelace",
 				email: "ada@example.com",
+				subject: "Question about OpenCodex",
 				message: "Hello from tests",
 			}),
 		});

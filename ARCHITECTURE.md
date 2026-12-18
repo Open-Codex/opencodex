@@ -57,7 +57,7 @@ api.opencodex.app ── Cloudflare ── Oracle Cloud VPS ── NestJS + Neon
 | `/admin` | `app/admin/page.tsx` | Client | Requires `systemRole === "ADMIN"` |
 | `/explore` | `app/explore/page.tsx` | Server + client results | Filters and grid fetched from the browser |
 | `/contact` | `app/contact/page.tsx` | Client | Contact form → `POST /api/contact` → EmailJS REST |
-| `/api/contact` | `app/api/contact/route.ts` | Route handler | Validates `{ name, email, message }` and sends via EmailJS (server-only env) |
+| `/api/contact` | `app/api/contact/route.ts` | Route handler | Validates `{ name, email, subject, message }` and sends via EmailJS (server-only env) |
 | `/p/[username]` | `app/p/[username]/page.tsx` | Server | Public profile (cached 60 s) + route `error.tsx` |
 | `/sitemap.xml` | `app/sitemap.ts` | Server | Revalidates every 86400 s |
 | `/robots.txt` | `app/robots.ts` | Server | — |
@@ -161,7 +161,7 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 21 spec files and **79 passing tests** (verified 2026-12-18): API client (including
+- 21 spec files and **80 passing tests** (verified 2026-12-18): API client (including
   cache modes), API type mapping, public data helpers (cache options and error
   propagation), developer service (filters including `remoteOk`, `getMe` and cache
   options), `AuthContext`, `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading,
@@ -171,9 +171,9 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2
   defaults and the cookie consent banner (accept/reject, stored choice, footer reopening
   and GA cookie cleanup), the dashboard profile load, save payload with `avatarSeed`,
-  editable seed, clearing all skills, the contact flow (route handler validation, EmailJS
-  payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failures, page submit and
-  error states) and the login password-recovery notice.
+  editable seed, clearing all skills, the contact flow (route handler validation including
+  subject, EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failures,
+  page submit and error states) and the login password-recovery notice.
 - Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
   specs opt in with `// @vitest-environment jsdom` as the first line. `globals` is off;
   `allowOnly: false` turns a stray `.only` into a failure.
@@ -191,8 +191,8 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   point to `http://localhost:5000/api/v1`). `EMAILJS_PRIVATE_KEY` is sent as `accessToken`
   and is required when EmailJS strict mode is enabled for server-side API access. EmailJS
   also requires a connected email service, server-side API access enabled in
-  Account → Security and a template using `{{name}}`, `{{email}}` and `{{message}}`;
-  missing settings make the route answer 502.
+  Account → Security and a template using `{{name}}`, `{{email}}`, `{{subject}}` and
+  `{{message}}`; missing settings make the route answer 502.
 - Rollback is Vercel’s deployment rollback or a revert commit; the versioned procedure
   lives in the workspace `../RUNBOOK.md`.
 - `dev` mirrors `main`; it is not a deploy branch.
