@@ -68,7 +68,8 @@ There is no `middleware.ts`, root `error.tsx`, `loading.tsx` or `not-found.tsx`;
 still `app/layout.tsx`. There are no Server Actions. The only route handler is `POST
 /api/contact` (`app/api/contact/route.ts`), which validates the message and forwards it
 to EmailJS REST using the server-only `PUBLIC_EMAILJS_*` variables (no `NEXT_PUBLIC_`
-prefix, so they never reach the browser). The public
+prefix, so they never reach the browser) and, when set, `EMAILJS_PRIVATE_KEY` as
+`accessToken` for EmailJS strict mode. The public
 profile fetches the user’s README directly from `raw.githubusercontent.com` (only the
 `main` branch, no timeout).
 
@@ -93,8 +94,9 @@ Browser (explore results, dashboard, auth)
 - Errors: `ApiError(status, message, body)`; 204 resolves to `undefined`.
 - No timeout, no retry, no token refresh.
 - Contact submissions are the same-origin exception: `lib/api/contact.service.ts` posts to
-  `/api/contact`; the route handler calls EmailJS REST server-side. Do not call EmailJS or
-  read its environment variables from client components.
+  `/api/contact`; the route handler calls EmailJS REST server-side (sending
+  `EMAILJS_PRIVATE_KEY` as `accessToken` when set). Do not call EmailJS or read its
+  environment variables from client components.
 - `fetchApi` defaults to `cache: "no-store"` so authenticated routes and mutations are
   never cached. Only public server reads pass `next.revalidate`: featured developers
   300 s, public profile 60 s; cache hits do not call the API.
@@ -159,7 +161,7 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 21 spec files and **78 passing tests** (verified 2026-12-18): API client (including
+- 21 spec files and **79 passing tests** (verified 2026-12-18): API client (including
   cache modes), API type mapping, public data helpers (cache options and error
   propagation), developer service (filters including `remoteOk`, `getMe` and cache
   options), `AuthContext`, `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading,
@@ -170,8 +172,8 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   defaults and the cookie consent banner (accept/reject, stored choice, footer reopening
   and GA cookie cleanup), the dashboard profile load, save payload with `avatarSeed`,
   editable seed, clearing all skills, the contact flow (route handler validation, EmailJS
-  payload and failures, page submit and error states) and the login password-recovery
-  notice.
+  payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failures, page submit and
+  error states) and the login password-recovery notice.
 - Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
   specs opt in with `// @vitest-environment jsdom` as the first line. `globals` is off;
   `allowOnly: false` turns a stray `.only` into a failure.
@@ -183,10 +185,12 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 ## 9. Deployment
 
 - Vercel builds every push to `main` (production) and every pull request (preview).
-- Environment variables: `NEXT_PUBLIC_API_URL`, `API_URL` and the server-only EmailJS trio
-  `PUBLIC_EMAILJS_SERVICE_ID`, `PUBLIC_EMAILJS_TEMPLATE_ID` and `PUBLIC_EMAILJS_PUBLIC_KEY`
-  (used by `POST /api/contact`; local API defaults point to `http://localhost:5000/api/v1`).
-  EmailJS requires a connected email service, server-side API access enabled in
+- Environment variables: `NEXT_PUBLIC_API_URL`, `API_URL`, the server-only EmailJS trio
+  `PUBLIC_EMAILJS_SERVICE_ID`, `PUBLIC_EMAILJS_TEMPLATE_ID` and `PUBLIC_EMAILJS_PUBLIC_KEY`,
+  and the optional `EMAILJS_PRIVATE_KEY` (used by `POST /api/contact`; local API defaults
+  point to `http://localhost:5000/api/v1`). `EMAILJS_PRIVATE_KEY` is sent as `accessToken`
+  and is required when EmailJS strict mode is enabled for server-side API access. EmailJS
+  also requires a connected email service, server-side API access enabled in
   Account → Security and a template using `{{name}}`, `{{email}}` and `{{message}}`;
   missing settings make the route answer 502.
 - Rollback is Vercel’s deployment rollback or a revert commit; the versioned procedure

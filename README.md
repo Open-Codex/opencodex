@@ -59,6 +59,8 @@ API_URL=http://localhost:5000/api/v1
 PUBLIC_EMAILJS_SERVICE_ID=your_service_id
 PUBLIC_EMAILJS_TEMPLATE_ID=your_template_id
 PUBLIC_EMAILJS_PUBLIC_KEY=your_public_key
+# Required when EmailJS strict mode is enabled for server-side API access
+EMAILJS_PRIVATE_KEY=your_private_key
 ```
 
 Run the development server:
@@ -71,7 +73,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 The API must be running at `http://localhost:5000/api/v1`. The deployed API only accepts the production origins as CORS origins, so the local frontend cannot call `api.opencodex.app` directly.
 
-The contact form posts to the same-origin route handler `POST /api/contact`, which validates the fields and sends through the EmailJS REST API using those server-only variables (the `PUBLIC_` prefix is not `NEXT_PUBLIC_`, so Next.js does not inline them into client bundles). In the EmailJS dashboard the email service must be connected and Account → Security must allow API access from server-side environments; the template must use `{{name}}`, `{{email}}` and `{{message}}`.
+The contact form posts to the same-origin route handler `POST /api/contact`, which validates the fields and sends through the EmailJS REST API using those server-only variables (the `PUBLIC_` prefix is not `NEXT_PUBLIC_`, so Next.js does not inline them into client bundles). `EMAILJS_PRIVATE_KEY` is optional and, when present, is sent as `accessToken`; EmailJS strict mode for server-side API access requires it. In the EmailJS dashboard the email service must be connected and Account → Security must allow API access from server-side environments; the template must use `{{name}}`, `{{email}}` and `{{message}}`.
 
 ## Scripts
 
@@ -88,7 +90,7 @@ The contact form posts to the same-origin route handler `POST /api/contact`, whi
 
 ## Testing
 
-- 21 spec files, **78 passing tests** (verified 2026-12-18): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping, public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary, profile metadata (canonical, robots, OG URL, Twitter card), robots rules, sitemap (all profiles, featured priority, API fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2 defaults and the cookie consent banner (accept/reject, stored choice, footer reopening and GA cookie cleanup), and the dashboard profile load, save payload with `avatarSeed`, editable seed and clearing all skills, the contact flow (route handler validation, EmailJS payload and failure paths, page submit and error states) and the login password-recovery notice.
+- 21 spec files, **79 passing tests** (verified 2026-12-18): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping, public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options), `AuthContext` (hydration, expired token, logout), `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary, profile metadata (canonical, robots, OG URL, Twitter card), robots rules, sitemap (all profiles, featured priority, API fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2 defaults and the cookie consent banner (accept/reject, stored choice, footer reopening and GA cookie cleanup), and the dashboard profile load, save payload with `avatarSeed`, editable seed and clearing all skills, the contact flow (route handler validation, EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failure paths, page submit and error states) and the login password-recovery notice.
 - Specs live in `__tests__/` next to the code under test. The default environment is `node`; a spec that touches the DOM opts in with `// @vitest-environment jsdom` as its first line.
 - `globals` is off: import `describe`/`it`/`expect` from `vitest` explicitly.
 - `allowOnly: false` makes a stray `.only` fail the suite instead of silently skipping tests.
@@ -148,6 +150,7 @@ Vercel builds and deploys every push to `main`; pull requests get preview deploy
 | `PUBLIC_EMAILJS_SERVICE_ID` | Server route handler (`/api/contact` → EmailJS) |
 | `PUBLIC_EMAILJS_TEMPLATE_ID` | Server route handler (`/api/contact` → EmailJS) |
 | `PUBLIC_EMAILJS_PUBLIC_KEY` | Server route handler (`/api/contact` → EmailJS) |
+| `EMAILJS_PRIVATE_KEY` | Server route handler (`/api/contact` → EmailJS `accessToken`, strict mode) |
 
 The deploy, rollback and environment procedure lives in the workspace runbook (`../RUNBOOK.md`).
 
@@ -158,7 +161,7 @@ Tracked with evidence in [`ARCHITECTURE.md`](./ARCHITECTURE.md) and the workspac
 - `language` filter parameters are not sent to the API because the model has no language field; deferred to a later step.
 - `lib/data.ts` is dead mock data (B-WEB-05).
 - Password recovery is not implemented: `/login` shows “Forgot password? Coming soon” and the workspace roadmap tracks it as standby until an email sender and API logic are chosen.
-- Contact delivery depends on EmailJS account settings (connected email service and server-side API access); any failure shows an error with `contact@opencodex.app` as fallback.
+- Contact delivery depends on EmailJS account settings (connected email service, server-side API access and, in strict mode, `EMAILJS_PRIVATE_KEY`); any failure shows an error with `contact@opencodex.app` as fallback.
 - No root `error.tsx`/`loading.tsx`; the public profile has its own error boundary; profile README fetches have no timeout.
 
 ## Related repositories and docs
