@@ -113,7 +113,6 @@ lib/
   api/                   fetch wrapper and per-domain services
   types.ts               UI domain types
   mock-actions.ts        Server-side cached public data helpers
-public/                  Static assets
 ```
 
 ## API integration
@@ -159,7 +158,6 @@ The deploy, rollback and environment procedure lives in the workspace runbook (`
 Tracked with evidence in [`ARCHITECTURE.md`](./ARCHITECTURE.md) and the workspace `../architecture.md` §10:
 
 - `language` filter parameters are not sent to the API because the model has no language field; deferred to a later step.
-- `lib/data.ts` is dead mock data (B-WEB-05).
 - Password recovery is not implemented: `/login` shows “Forgot password? Coming soon” and the workspace roadmap tracks it as standby until an email sender and API logic are chosen.
 - Contact delivery depends on EmailJS account settings (connected email service, server-side API access and, in strict mode, `EMAILJS_PRIVATE_KEY`); any failure shows an error with `contact@opencodex.app` as fallback.
 - No root `error.tsx`/`loading.tsx`; the public profile has its own error boundary; profile README fetches have no timeout.
