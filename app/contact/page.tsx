@@ -1,15 +1,41 @@
 "use client";
 
 import { useState } from "react";
-import { Send, CheckCircle, Mail, MapPin, Clock } from "lucide-react";
+import {
+  Send,
+  CheckCircle,
+  Mail,
+  MapPin,
+  Clock,
+  AlertCircle,
+} from "lucide-react";
+import { sendContactMessage } from "@/lib/api/contact.service";
+
+const FALLBACK_ERROR =
+  "Unable to send your message right now. Please try again later.";
 
 export default function ContactPage() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSent(true);
+    setError("");
+    setSending(true);
+    try {
+      await sendContactMessage({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        message: form.message.trim(),
+      });
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : FALLBACK_ERROR);
+    } finally {
+      setSending(false);
+    }
   };
 
   const fieldStyle: React.CSSProperties = {
@@ -138,10 +164,43 @@ export default function ContactPage() {
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
+                {error && (
+                  <div
+                    role="alert"
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 8,
+                      padding: "10px 14px",
+                      borderRadius: "var(--radius-md)",
+                      background: "rgba(239,68,68,0.1)",
+                      border: "1px solid rgba(239,68,68,0.3)",
+                      color: "#ef4444",
+                      fontSize: 13,
+                      marginBottom: 16,
+                    }}
+                  >
+                    <AlertCircle
+                      size={15}
+                      style={{ flexShrink: 0, marginTop: 2 }}
+                    />
+                    <span>
+                      {error} Or email us at{" "}
+                      <a
+                        href="mailto:contact@opencodex.app"
+                        style={{ color: "inherit", textDecoration: "underline" }}
+                      >
+                        contact@opencodex.app
+                      </a>
+                      .
+                    </span>
+                  </div>
+                )}
                 <div style={fieldStyle}>
                   <label style={labelStyle}>Your Name</label>
                   <input
                     required
+                    maxLength={100}
                     className="input"
                     value={form.name}
                     placeholder="Alice Chen"
@@ -154,6 +213,7 @@ export default function ContactPage() {
                   <label style={labelStyle}>Email Address</label>
                   <input
                     required
+                    maxLength={254}
                     type="email"
                     className="input"
                     value={form.email}
@@ -167,6 +227,7 @@ export default function ContactPage() {
                   <label style={labelStyle}>Message</label>
                   <textarea
                     required
+                    maxLength={2000}
                     className="input"
                     rows={5}
                     value={form.message}
@@ -179,10 +240,11 @@ export default function ContactPage() {
                 </div>
                 <button
                   type="submit"
+                  disabled={sending}
                   className="btn btn-primary"
                   style={{ width: "100%", justifyContent: "center" }}
                 >
-                  <Send size={16} /> Send Message
+                  <Send size={16} /> {sending ? "Sending…" : "Send Message"}
                 </button>
               </form>
             )}

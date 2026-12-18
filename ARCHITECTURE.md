@@ -1,7 +1,7 @@
 # Architecture — opencodex
 
 Repo-scoped architecture of the OpenCodex Talent Hub frontend. Verified against the code
-on **2026-12-16**; it describes the current state, not the target state. Product scope,
+on **2026-12-18**; it describes the current state, not the target state. Product scope,
 the cross-repo contract and the evolution plan live in the workspace docs
 (`../OPENCODEX.md`, `../architecture.md`, `../ROADMAP.md`).
 
@@ -51,12 +51,13 @@ api.opencodex.app ── Cloudflare ── Oracle Cloud VPS ── NestJS + Neon
 | `/about` | `app/about/page.tsx` | Server | — |
 | `/faq` | `app/faq/page.tsx` | Server | Own metadata |
 | `/privacy` | `app/privacy/page.tsx` | Server | — |
-| `/login` | `app/login/page.tsx` | Client | Form + `AuthContext` |
+| `/login` | `app/login/page.tsx` | Client | Form + `AuthContext`; password recovery marked coming soon |
 | `/register` | `app/register/page.tsx` | Client | Form + `AuthContext` |
 | `/dashboard` | `app/dashboard/page.tsx` | Client | Own profile, skills, projects |
 | `/admin` | `app/admin/page.tsx` | Client | Requires `systemRole === "ADMIN"` |
 | `/explore` | `app/explore/page.tsx` | Server + client results | Filters and grid fetched from the browser |
-| `/contact` | `app/contact/page.tsx` | Client | Simulated submission |
+| `/contact` | `app/contact/page.tsx` | Client | Contact form → `POST /api/contact` → EmailJS REST |
+| `/api/contact` | `app/api/contact/route.ts` | Route handler | Validates `{ name, email, message }` and sends via EmailJS (server-only env) |
 | `/p/[username]` | `app/p/[username]/page.tsx` | Server | Public profile (cached 60 s) + route `error.tsx` |
 | `/sitemap.xml` | `app/sitemap.ts` | Server | Revalidates every 86400 s |
 | `/robots.txt` | `app/robots.ts` | Server | — |
@@ -64,7 +65,10 @@ api.opencodex.app ── Cloudflare ── Oracle Cloud VPS ── NestJS + Neon
 There is no `middleware.ts`, root `error.tsx`, `loading.tsx` or `not-found.tsx`; only
 `/p/[username]` has a route-level `error.tsx`. `app/dashboard/layout.tsx` and
 `app/admin/layout.tsx` exist only to export `noindex` metadata; the visual shell is
-still `app/layout.tsx`. There are no Server Actions and no route handlers. The public
+still `app/layout.tsx`. There are no Server Actions. The only route handler is `POST
+/api/contact` (`app/api/contact/route.ts`), which validates the message and forwards it
+to EmailJS REST using the server-only `PUBLIC_EMAILJS_*` variables (no `NEXT_PUBLIC_`
+prefix, so they never reach the browser). The public
 profile fetches the user’s README directly from `raw.githubusercontent.com` (only the
 `main` branch, no timeout).
 
@@ -88,6 +92,9 @@ Browser (explore results, dashboard, auth)
 - Token: `localStorage["oct_token"]`, sent as `Authorization: Bearer` when present.
 - Errors: `ApiError(status, message, body)`; 204 resolves to `undefined`.
 - No timeout, no retry, no token refresh.
+- Contact submissions are the same-origin exception: `lib/api/contact.service.ts` posts to
+  `/api/contact`; the route handler calls EmailJS REST server-side. Do not call EmailJS or
+  read its environment variables from client components.
 - `fetchApi` defaults to `cache: "no-store"` so authenticated routes and mutations are
   never cached. Only public server reads pass `next.revalidate`: featured developers
   300 s, public profile 60 s; cache hits do not call the API.
@@ -110,6 +117,9 @@ Browser (explore results, dashboard, auth)
 4. Route protection is client-side only: `/dashboard` redirects when there is no user;
    `/admin` requires `systemRole === "ADMIN"`.
 5. There is no refresh, revocation or server-side logout.
+6. Password recovery is not implemented; `/login` shows "Forgot password? Coming soon"
+   and the workspace roadmap tracks it as standby. There is no reset endpoint or token
+   model.
 
 An XSS can read the token. There is no `Content-Security-Policy` in `next.config.ts`
 (Fase 3 tracks both).
@@ -149,7 +159,7 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 18 spec files and **69 passing tests** (verified 2026-12-16): API client (including
+- 21 spec files and **78 passing tests** (verified 2026-12-18): API client (including
   cache modes), API type mapping, public data helpers (cache options and error
   propagation), developer service (filters including `remoteOk`, `getMe` and cache
   options), `AuthContext`, `FilterSidebar`, `DeveloperGrid`, `ExploreResults` (loading,
@@ -158,8 +168,10 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   profiles, featured priority and API fallback), private route `noindex` metadata,
   privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2
   defaults and the cookie consent banner (accept/reject, stored choice, footer reopening
-  and GA cookie cleanup), and the dashboard profile load, save payload with `avatarSeed`,
-  editable seed and clearing all skills.
+  and GA cookie cleanup), the dashboard profile load, save payload with `avatarSeed`,
+  editable seed, clearing all skills, the contact flow (route handler validation, EmailJS
+  payload and failures, page submit and error states) and the login password-recovery
+  notice.
 - Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
   specs opt in with `// @vitest-environment jsdom` as the first line. `globals` is off;
   `allowOnly: false` turns a stray `.only` into a failure.
@@ -171,8 +183,12 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 ## 9. Deployment
 
 - Vercel builds every push to `main` (production) and every pull request (preview).
-- Environment variables: `NEXT_PUBLIC_API_URL` and `API_URL`. Local defaults point to
-  `http://localhost:5000/api/v1`.
+- Environment variables: `NEXT_PUBLIC_API_URL`, `API_URL` and the server-only EmailJS trio
+  `PUBLIC_EMAILJS_SERVICE_ID`, `PUBLIC_EMAILJS_TEMPLATE_ID` and `PUBLIC_EMAILJS_PUBLIC_KEY`
+  (used by `POST /api/contact`; local API defaults point to `http://localhost:5000/api/v1`).
+  EmailJS requires a connected email service, server-side API access enabled in
+  Account → Security and a template using `{{name}}`, `{{email}}` and `{{message}}`;
+  missing settings make the route answer 502.
 - Rollback is Vercel’s deployment rollback or a revert commit; the versioned procedure
   lives in the workspace `../RUNBOOK.md`.
 - `dev` mirrors `main`; it is not a deploy branch.
@@ -181,8 +197,9 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Default to Server Components; add `"use client"` only for state, effects, browser APIs
   or event handlers.
-- All HTTP goes through `lib/api/client.ts`; never call `fetch` directly in a component
-  and never hardcode the API base URL.
+- API HTTP goes through `lib/api/client.ts` → `fetchApi`; never call `fetch` directly in a
+  component and never hardcode the API base URL. Same-origin Next route handlers (only
+  `POST /api/contact`) are called from `lib/api/contact.service.ts`.
 - One function per endpoint in the matching `lib/api/*.service.ts`; keep DTO mapping in
   `lib/api/types.ts`.
 - Enum display mapping lives in the frontend (`SENIORITY_MAP`, `STATUS_MAP`); the wire
@@ -205,6 +222,10 @@ debt:
   `tailwind-merge`; Next scaffolding SVGs in `public/`.
 - No root `error.tsx`/`loading.tsx`; the public profile has its own error boundary;
   README fetches without timeout.
+- Password recovery is not implemented; `/login` shows "Forgot password? Coming soon" and
+  the workspace roadmap tracks it as standby (needs an email sender and API logic).
+- Contact submissions have input validation but no rate limiting or captcha; EmailJS
+  account quotas and server-side restrictions apply.
 
 ## 12. References
 
