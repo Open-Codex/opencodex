@@ -57,6 +57,7 @@ export async function POST(request: Request): Promise<Response> {
 	const serviceId = process.env.PUBLIC_EMAILJS_SERVICE_ID;
 	const templateId = process.env.PUBLIC_EMAILJS_TEMPLATE_ID;
 	const publicKey = process.env.PUBLIC_EMAILJS_PUBLIC_KEY;
+	const privateKey = process.env.EMAILJS_PRIVATE_KEY;
 	if (!serviceId || !templateId || !publicKey) {
 		console.error("Contact form is missing EmailJS environment variables.");
 		return Response.json({ error: SEND_ERROR }, { status: 500 });
@@ -70,6 +71,7 @@ export async function POST(request: Request): Promise<Response> {
 				service_id: serviceId,
 				template_id: templateId,
 				user_id: publicKey,
+				...(privateKey ? { accessToken: privateKey } : {}),
 				template_params: parsed.data,
 			}),
 			cache: "no-store",

@@ -21,6 +21,7 @@ describe("POST /api/contact", () => {
 		vi.stubEnv("PUBLIC_EMAILJS_SERVICE_ID", SERVICE_ID);
 		vi.stubEnv("PUBLIC_EMAILJS_TEMPLATE_ID", TEMPLATE_ID);
 		vi.stubEnv("PUBLIC_EMAILJS_PUBLIC_KEY", PUBLIC_KEY);
+		vi.stubEnv("EMAILJS_PRIVATE_KEY", "");
 		fetchMock = vi.fn();
 		vi.stubGlobal("fetch", fetchMock);
 		vi.spyOn(console, "error").mockImplementation(() => {});
@@ -58,6 +59,25 @@ describe("POST /api/contact", () => {
 				email: "ada@example.com",
 				message: "Hello there",
 			},
+		});
+	});
+
+	it("includes the private key as accessToken when EmailJS strict mode is on", async () => {
+		vi.stubEnv("EMAILJS_PRIVATE_KEY", "private_test");
+		fetchMock.mockResolvedValue(new Response("OK", { status: 200 }));
+
+		const res = await POST(
+			jsonRequest({
+				name: "Ada",
+				email: "ada@example.com",
+				message: "Hello",
+			}),
+		);
+
+		expect(res.status).toBe(200);
+		const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(JSON.parse(String(init.body))).toMatchObject({
+			accessToken: "private_test",
 		});
 	});
 
