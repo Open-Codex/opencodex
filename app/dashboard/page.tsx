@@ -20,7 +20,7 @@ import { useAuth } from "@/components/providers/AuthContext";
 import { DeveloperService } from "@/lib/api/developer.service";
 import { ProjectService } from "@/lib/api/project.service";
 import { SkillService } from "@/lib/api/skill.service";
-import { fetchApi } from "@/lib/api/client";
+import { ApiError, fetchApi } from "@/lib/api/client";
 import type { ApiSkill } from "@/lib/api/types";
 
 const SENIORITIES = ["Junior", "Mid", "Senior", "Staff", "Lead", "Principal"];
@@ -43,6 +43,28 @@ interface ProjectForm {
 	repoUrl: string;
 	productionUrl: string;
 	isNew?: boolean;
+}
+
+function formatProjectError(error: unknown, fallback: string): string {
+	if (error instanceof ApiError) {
+		const rawMessages = error.body?.message;
+		if (Array.isArray(rawMessages)) {
+			const messages = rawMessages.filter(
+				(message): message is string => typeof message === "string",
+			);
+			if (messages.length > 0) {
+				return messages
+					.map((message) =>
+						message
+							.replace(/\brepoUrl\b/g, "Repository URL")
+							.replace(/\bproductionUrl\b/g, "Production URL")
+							.replace(/must be a URL address/g, "must be a valid URL"),
+					)
+					.join("; ");
+			}
+		}
+	}
+	return error instanceof Error ? error.message : fallback;
 }
 
 export default function DashboardPage() {
@@ -72,6 +94,10 @@ export default function DashboardPage() {
 	const [creatingProjectId, setCreatingProjectId] = useState<string | null>(
 		null,
 	);
+	const [draftError, setDraftError] = useState<{
+		id: string;
+		message: string;
+	} | null>(null);
 	const draftSequence = useRef(0);
 	const [newSkill, setNewSkill] = useState("");
 	const [isSkillDropdownOpen, setIsSkillDropdownOpen] = useState(false);
@@ -244,10 +270,10 @@ export default function DashboardPage() {
 		const proj = projects.find((p) => p.id === id);
 		if (!proj || !proj.isNew) return;
 		if (!proj.title.trim()) {
-			setError("Project title is required");
+			setDraftError({ id, message: "Project title is required" });
 			return;
 		}
-		setError("");
+		setDraftError(null);
 		setCreatingProjectId(id);
 		try {
 			const created = await ProjectService.create({
@@ -269,8 +295,12 @@ export default function DashboardPage() {
 						: pr,
 				),
 			);
+			setDraftError(null);
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Failed to create project");
+			setDraftError({
+				id,
+				message: formatProjectError(e, "Failed to create project"),
+			});
 		} finally {
 			setCreatingProjectId(null);
 		}
@@ -279,6 +309,7 @@ export default function DashboardPage() {
 	const removeProject = async (id: string) => {
 		const proj = projects.find((p) => p.id === id);
 		if (proj?.isNew) {
+			setDraftError((current) => (current?.id === id ? null : current));
 			setProjects((p) => p.filter((pr) => pr.id !== id));
 			return;
 		}
@@ -305,10 +336,12 @@ export default function DashboardPage() {
 		}
 	};
 
-	const updateProject = (id: string, field: string, value: string) =>
+	const updateProject = (id: string, field: string, value: string) => {
+		setDraftError((current) => (current?.id === id ? null : current));
 		setProjects((p) =>
 			p.map((pr) => (pr.id === id ? { ...pr, [field]: value } : pr)),
 		);
+	};
 
 	const fieldStyle: React.CSSProperties = {
 		display: "flex",
@@ -951,6 +984,21 @@ export default function DashboardPage() {
 												style={{ fontSize: 13 }}
 											/>
 										</div>
+										{project.isNew && draftError?.id === project.id && (
+											<div
+												role="alert"
+												style={{
+													display: "flex",
+													alignItems: "center",
+													gap: 6,
+													marginTop: 10,
+													color: "#ef4444",
+													fontSize: 13,
+												}}
+											>
+												<AlertCircle size={14} /> {draftError.message}
+											</div>
+										)}
 										{project.isNew && (
 											<div
 												style={{

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiDeveloper } from "@/test/fixtures";
+import { ApiError } from "@/lib/api/client";
 
 const { push, fetchApi } = vi.hoisted(() => ({
 	push: vi.fn(),
@@ -59,6 +60,20 @@ function stubApi() {
 			}
 			if (endpoint === "/project" && options?.method === "POST") {
 				const body = JSON.parse(String(options.body));
+				const errors: string[] = [];
+				for (const [field, value] of [
+					["repoUrl", body.repoUrl],
+					["productionUrl", body.productionUrl],
+				] as const) {
+					if (value !== undefined && !/^https?:\/\//.test(value)) {
+						errors.push(`${field} must be a URL address`);
+					}
+				}
+				if (errors.length > 0) {
+					return Promise.reject(
+						new ApiError(400, errors.join(","), { message: errors }),
+					);
+				}
 				return Promise.resolve({
 					id: "project-created-1",
 					title: body.title,
@@ -325,9 +340,8 @@ describe("DashboardPage", () => {
 			screen.getByRole("button", { name: /create project/i }),
 		);
 
-		expect(
-			await screen.findByText("Project title is required"),
-		).toBeInTheDocument();
+		const alert = await screen.findByRole("alert");
+		expect(alert).toHaveTextContent("Project title is required");
 		expect(
 			fetchApi.mock.calls.some(
 				([endpoint, options]) =>
@@ -335,5 +349,48 @@ describe("DashboardPage", () => {
 					(options as RequestInit | undefined)?.method === "POST",
 			),
 		).toBe(false);
+	});
+
+	it("shows an inline error when creating a draft project with an invalid URL", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		await user.click(screen.getByRole("button", { name: /add project/i }));
+		await user.type(screen.getByPlaceholderText("Project title"), "OpenCodex");
+		await user.type(
+			screen.getByPlaceholderText("Description…"),
+			"Talent hub",
+		);
+		await user.type(screen.getByPlaceholderText("GitHub URL"), "not-a-url");
+		await user.click(
+			screen.getByRole("button", { name: /create project/i }),
+		);
+
+		const alert = await screen.findByRole("alert");
+		expect(alert).toHaveTextContent("Repository URL must be a valid URL");
+		expect(screen.getByPlaceholderText("Project title")).toHaveValue(
+			"OpenCodex",
+		);
+		expect(screen.getByPlaceholderText("GitHub URL")).toHaveValue("not-a-url");
+		expect(
+			screen.getByRole("button", { name: /create project/i }),
+		).toBeInTheDocument();
+
+		await user.clear(screen.getByPlaceholderText("GitHub URL"));
+		await user.type(
+			screen.getByPlaceholderText("GitHub URL"),
+			"https://github.com/Open-Codex/opencodex",
+		);
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+		await user.click(
+			screen.getByRole("button", { name: /create project/i }),
+		);
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("button", { name: /create project/i }),
+			).not.toBeInTheDocument(),
+		);
 	});
 });
