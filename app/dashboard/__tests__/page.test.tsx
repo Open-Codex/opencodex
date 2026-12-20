@@ -115,7 +115,7 @@ describe("DashboardPage", () => {
 		expect(screen.getByText("@ada")).toBeInTheDocument();
 	});
 
-	it("saves the profile with avatarStyle, avatarSeed, mapped seniority and URLs", async () => {
+	it("saves the profile with avatarStyle, avatarSeed, status, mapped seniority and URLs", async () => {
 		const user = userEvent.setup();
 		render(<DashboardPage />);
 
@@ -146,6 +146,7 @@ describe("DashboardPage", () => {
 			experienceYears: 7,
 			avatarStyle: "ABSTRACT",
 			avatarSeed: "seed-ada",
+			status: "BUSY",
 			remoteOk: true,
 			githubUrl: "https://github.com/ada",
 			linkedinUrl: null,
@@ -160,6 +161,35 @@ describe("DashboardPage", () => {
 				body: JSON.stringify({ skills: ["TypeScript"] }),
 			}),
 		);
+	});
+
+	it("lets the developer choose availability and sends the mapped status", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		const availability = screen.getByLabelText("Availability");
+		expect(availability).toHaveValue("busy");
+
+		await user.selectOptions(availability, "unavailable");
+		expect(availability).toHaveValue("unavailable");
+		await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+		await waitFor(() =>
+			expect(fetchApi).toHaveBeenCalledWith(
+				"/developer/me",
+				expect.objectContaining({ method: "PATCH" }),
+			),
+		);
+
+		const patchCall = fetchApi.mock.calls.find(
+			([endpoint, options]) =>
+				endpoint === "/developer/me" && options?.method === "PATCH",
+		);
+		if (!patchCall) throw new Error("PATCH /developer/me was not called");
+
+		const body = JSON.parse((patchCall[1] as RequestInit).body as string);
+		expect(body.status).toBe("UNAVAILABLE");
 	});
 
 	it("saves an empty skills array when every skill is removed", async () => {
@@ -407,6 +437,7 @@ describe("DashboardPage", () => {
 		expect(screen.getByLabelText("Display Name")).toHaveValue("Ada Lovelace");
 		expect(screen.getByLabelText("Seniority")).toBeInTheDocument();
 		expect(screen.getByLabelText("Role")).toBeInTheDocument();
+		expect(screen.getByLabelText("Availability")).toBeInTheDocument();
 		expect(screen.getByLabelText("Short Bio")).toBeInTheDocument();
 		expect(screen.getByLabelText("Location")).toBeInTheDocument();
 		expect(screen.getByLabelText("Years of Experience")).toHaveValue(7);

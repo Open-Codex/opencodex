@@ -131,11 +131,15 @@ export function mapApiDeveloperToFrontend(api: ApiDeveloper): Developer {
 			twitter: api.twitterUrl ?? undefined,
 			website: api.portfolioUrl ?? undefined,
 		},
-		availability: STATUS_MAP[api.status] ?? "available",
+		availability: availabilityFromApi(api.status),
 		yearsOfExperience: api.experienceYears,
 		openToRemote: api.remoteOk,
 		featured: api.featured,
 	};
+}
+
+export function availabilityFromApi(status: string): Availability {
+	return STATUS_MAP[status] ?? "available";
 }
 
 export function seniorityToApi(s: string): string {

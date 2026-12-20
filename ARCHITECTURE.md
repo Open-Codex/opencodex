@@ -160,7 +160,7 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 21 spec files and **92 passing tests** (verified 2026-12-18): API client (including
+- 21 spec files and **94 passing tests** (verified 2026-12-19): API client (including
   cache modes), API type mapping, public data helpers (cache options and error
   propagation), developer service (filters including `remoteOk`, `getMe` and cache
   options), `AuthContext`, `FilterSidebar` (filters, `aria-pressed`, collapsible group
@@ -172,8 +172,8 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   privacy and About pages), Consent Mode v2 defaults and the cookie consent banner
   (accept/reject, stored choice, footer reopening and GA cookie cleanup), the dashboard
   profile load, associated labels, pressed toggles, top error alert, keyboard skill
-  suggestions, labelled remove actions, save payload with `avatarSeed`, editable seed,
-  clearing all skills, the contact flow (route handler validation including subject,
+  suggestions, labelled remove actions, save payload with `avatarSeed` and availability
+  `status`, editable seed, availability selector, clearing all skills, the contact flow (route handler validation including subject,
   EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failures, page
   submit and error states) and the login password-recovery notice.
 - Specs live in `__tests__/` next to the code. The default environment is `node`; DOM
