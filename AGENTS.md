@@ -20,7 +20,13 @@ pnpm lint
 pnpm test           # vitest run
 pnpm test:watch
 pnpm test:coverage
+pnpm api-types:generate  # regenerate lib/api/openapi.gen.ts from ../talent-api/openapi.json
+pnpm api-types:check     # fail if the generated types drifted from openapi.json
 ```
+
+`api-types:generate` consumes the document exported by `pnpm openapi:export` in
+`talent-api` (run `pnpm build && pnpm openapi:export` there first); pass `OPENAPI_JSON=<path>`
+if it is not at `../talent-api/openapi.json`.
 
 ## Tests
 
@@ -52,7 +58,7 @@ The only route handler is `app/api/contact/route.ts` (`POST /api/contact`, Email
 - Import alias `@/*`.
 - Default to Server Components. Add `"use client"` only for state, effects, browser APIs or event handlers.
 - API HTTP goes through `lib/api/client.ts` → `fetchApi`. Never call `fetch` directly in a component or page, and never hardcode the API base URL. Same-origin Next route handlers (only `POST /api/contact`) are called from `lib/api/contact.service.ts`.
-- Add one function per endpoint in the matching `lib/api/*.service.ts`; keep DTO mapping in `lib/api/types.ts`.
+- Add one function per endpoint in the matching `lib/api/*.service.ts`; wire types come from the generated `lib/api/openapi.gen.ts` (never edit it by hand) and `lib/api/types.ts` aliases those schemas and keeps the mapper/enum maps. Regenerate with `pnpm api-types:generate` after an API contract change and run `pnpm api-types:check` to detect drift; do not hand-write response shapes.
 - Enum display mapping lives in the frontend (`SENIORITY_MAP`, `STATUS_MAP`). The wire format is uppercase.
 - Styling: Tailwind utilities plus the design tokens in `app/globals.css`. Reuse existing utility classes; avoid adding new large inline-style objects.
 - Metadata: every public route should have a title/description. Do not remove `generateMetadata` from `/p/[username]`.

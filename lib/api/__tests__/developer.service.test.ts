@@ -102,10 +102,13 @@ describe("DeveloperService.getMe", () => {
 			projects: [
 				{
 					id: "proj-1",
+					developerId: "dev-1",
 					title: "Analytical Engine",
 					description: "Mechanical computer",
 					repoUrl: null,
 					productionUrl: null,
+					createdAt: "2026-12-12T10:00:00.000Z",
+					updatedAt: "2026-12-12T10:00:00.000Z",
 				},
 			],
 		});

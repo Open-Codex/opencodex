@@ -1,7 +1,7 @@
 # Architecture — opencodex
 
 Repo-scoped architecture of the OpenCodex Talent Hub frontend. Verified against the code
-on **2026-12-18**; it describes the current state, not the target state. Product scope,
+on **2026-12-20**; it describes the current state, not the target state. Product scope,
 the cross-repo contract and the evolution plan live in the workspace docs
 (`../OPENCODEX.md`, `../architecture.md`, `../ROADMAP.md`).
 
@@ -10,8 +10,9 @@ the cross-repo contract and the evolution plan live in the workspace docs
 This repository is the web client: Next.js 16 App Router deployed on Vercel. It renders
 public profiles and the explore directory, and hosts the authenticated dashboard and the
 admin panel. All data comes from the separate NestJS API over HTTP; there is no shared
-type package, so the wire contract is duplicated in `lib/api/types.ts` and must be kept
-in sync by hand.
+type package, so the wire types are generated from the API's OpenAPI document into
+`lib/api/openapi.gen.ts` (`pnpm api-types:generate`, drift check `pnpm api-types:check`).
+`lib/api/types.ts` aliases those schemas and keeps the enum/UI mapping by hand.
 
 ## 2. Runtime topology
 
@@ -160,8 +161,10 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 21 spec files and **94 passing tests** (verified 2026-12-19): API client (including
-  cache modes), API type mapping, public data helpers (cache options and error
+- 23 spec files and **98 passing tests** (verified 2026-12-20): API client (including
+  cache modes), API type mapping (including summary payload defaults and unknown enum
+  fallbacks), generated-types drift check (missing document, drift without modifying the
+  file, unknown flags), public data helpers (cache options and error
   propagation), developer service (filters including `remoteOk`, `getMe` and cache
   options), `AuthContext`, `FilterSidebar` (filters, `aria-pressed`, collapsible group
   state and search label), `DeveloperGrid` (pagination keeps filters and marks the
@@ -208,6 +211,10 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   `POST /api/contact`) are called from `lib/api/contact.service.ts`.
 - One function per endpoint in the matching `lib/api/*.service.ts`; keep DTO mapping in
   `lib/api/types.ts`.
+- Wire types come from the generated `lib/api/openapi.gen.ts` (`pnpm api-types:generate`
+  from `talent-api`'s `openapi.json`; `pnpm api-types:check` detects drift). Never edit
+  the generated file by hand or hand-write response shapes in `lib/api/types.ts`: change
+  the API DTO/Swagger and regenerate, then update the enum/UI mapping if needed.
 - Enum display mapping lives in the frontend (`SENIORITY_MAP`, `STATUS_MAP`); the wire
   format is uppercase.
 - Use the Tailwind tokens and utility classes from `app/globals.css`; avoid new large

@@ -27,6 +27,7 @@
 | Components | Local UI kit, `lucide-react`, `next-themes` |
 | Content | `react-markdown` + `remark-gfm` for profile READMEs |
 | Data | Native `fetch` wrapper in `lib/api/` (no client data library) |
+| Wire types | Generated from the API's OpenAPI document with `openapi-typescript` (`lib/api/openapi.gen.ts`) |
 | Tests | Vitest 5 + Testing Library 16 (jsdom per file) |
 | CI | GitHub Actions: lint, typecheck, tests and build |
 | Backend | [OpenCodex Talent API](https://github.com/Open-Codex/talent-api) (NestJS + Prisma) |
@@ -87,10 +88,12 @@ The contact form posts to the same-origin route handler `POST /api/contact`, whi
 | `pnpm test` | Vitest run |
 | `pnpm test:watch` | Vitest in watch mode |
 | `pnpm test:coverage` | Vitest run with V8 coverage |
+| `pnpm api-types:generate` | Regenerate `lib/api/openapi.gen.ts` from the API's `openapi.json` (`../talent-api/openapi.json` by default; override with `OPENAPI_JSON`) |
+| `pnpm api-types:check` | Exit non-zero if the committed generated types drift from the exported OpenAPI document |
 
 ## Testing
 
-- 21 spec files, **94 passing tests** (verified 2026-12-19): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping (including availability wire helpers), public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options), `AuthContext` (hydration, expired token, logout), `FilterSidebar` (filters, `aria-pressed`, collapsible group state and technology search label), `DeveloperGrid` (pagination keeps filters and marks the current page with `aria-current`), `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary, profile metadata (canonical, robots, OG URL, Twitter card), robots rules, sitemap (all profiles, featured priority, API fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2 defaults and the cookie consent banner (accept/reject, stored choice, footer reopening and GA cookie cleanup), and the dashboard profile load, associated field labels, pressed toggles, top error alert, keyboard skill suggestions, labelled remove actions, save payload with `avatarSeed` and availability `status`, editable seed, availability selector and clearing all skills, the contact flow (route handler validation including subject, EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failure paths, page submit and error states) and the login password-recovery notice.
+- 23 spec files, **98 passing tests** (verified 2026-12-20): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping (including availability wire helpers and summary-payload defaults), generated-types drift check (missing document, drift without touching the file, unknown flags), public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options), `AuthContext` (hydration, expired token, logout), `FilterSidebar` (filters, `aria-pressed`, collapsible group state and technology search label), `DeveloperGrid` (pagination keeps filters and marks the current page with `aria-current`), `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary, profile metadata (canonical, robots, OG URL, Twitter card), robots rules, sitemap (all profiles, featured priority, API fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2 defaults and the cookie consent banner (accept/reject, stored choice, footer reopening and GA cookie cleanup), and the dashboard profile load, associated field labels, pressed toggles, top error alert, keyboard skill suggestions, labelled remove actions, save payload with `avatarSeed` and availability `status`, editable seed, availability selector and clearing all skills, the contact flow (route handler validation including subject, EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failure paths, page submit and error states) and the login password-recovery notice.
 - Specs live in `__tests__/` next to the code under test. The default environment is `node`; a spec that touches the DOM opts in with `// @vitest-environment jsdom` as its first line.
 - `globals` is off: import `describe`/`it`/`expect` from `vitest` explicitly.
 - `allowOnly: false` makes a stray `.only` fail the suite instead of silently skipping tests.
@@ -110,7 +113,7 @@ components/
   ui/                    Buttons, badges, markdown renderer
   providers/             AuthContext, theme provider
 lib/
-  api/                   fetch wrapper and per-domain services
+  api/                   fetch wrapper, generated OpenAPI wire types and per-domain services
   types.ts               UI domain types
   mock-actions.ts        Server-side cached public data helpers
 ```
@@ -134,7 +137,14 @@ Services in `lib/api/`:
 | `project.service.ts` | Project CRUD |
 | `skill.service.ts` | Catalogue, self-assignment, admin creation |
 
-Response mapping lives in `lib/api/types.ts` (uppercase API enums → UI labels).
+Wire types are **generated** into `lib/api/openapi.gen.ts` from `talent-api`'s
+`openapi.json` (`pnpm api-types:generate`; `pnpm api-types:check` detects drift).
+To refresh them, in the sibling API repo run `pnpm build && pnpm openapi:export` and
+then call the script pointing at that file (the default path is
+`../talent-api/openapi.json`; `OPENAPI_JSON=<path>` overrides it). Never edit the
+generated file by hand. `lib/api/types.ts` aliases the generated schemas (`ApiDeveloperPublic`,
+`ApiDeveloperSummary`, `ApiProject`, `ApiSkill`, …), keeps the enum/UI mapping and
+`mapApiDeveloperToFrontend` (uppercase API enums → UI labels).
 
 > **Auth note:** the JWT is stored in `localStorage["oct_token"]` and route protection is client-side only. Do not treat it as server-enforced authorization.
 

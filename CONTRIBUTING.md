@@ -76,6 +76,11 @@ The build uses dummy API URLs in CI; locally, `.env.local` is enough. For UI cha
 also check the affected route in the browser. `pnpm test:coverage` shows the V8 coverage
 report if you touch tested logic.
 
+If the API wire contract changed, in the sibling `talent-api` repo run
+`pnpm build && pnpm openapi:export`, then regenerate the frontend types with
+`pnpm api-types:generate` and confirm `pnpm api-types:check` passes. Never edit
+`lib/api/openapi.gen.ts` by hand.
+
 ## Code of conduct
 
 See `CODE_OF_CONDUCT.md`.
