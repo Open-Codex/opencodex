@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AvatarDisplay } from "@/components/ui/AvatarDisplay";
 import { SkillBadge } from "@/components/ui/SkillBadge";
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
-import { AvatarStyle, Skill } from "@/lib/types";
+import { AvatarStyle, Availability, Skill } from "@/lib/types";
 import {
 	Save,
 	Plus,
@@ -21,7 +21,7 @@ import { DeveloperService } from "@/lib/api/developer.service";
 import { ProjectService } from "@/lib/api/project.service";
 import { SkillService } from "@/lib/api/skill.service";
 import { ApiError, fetchApi } from "@/lib/api/client";
-import type { ApiSkill } from "@/lib/api/types";
+import { availabilityFromApi, statusToApi, type ApiSkill } from "@/lib/api/types";
 
 const SENIORITIES = ["Junior", "Mid", "Senior", "Staff", "Lead", "Principal"];
 const ROLES = [
@@ -34,6 +34,11 @@ const ROLES = [
 	"Machine Learning Engineer",
 	"Platform Engineer",
 	"Security Engineer",
+];
+const AVAILABILITIES: Array<{ value: Availability; label: string }> = [
+	{ value: "available", label: "Available" },
+	{ value: "busy", label: "Busy" },
+	{ value: "unavailable", label: "Unavailable" },
 ];
 
 interface ProjectForm {
@@ -76,6 +81,7 @@ export default function DashboardPage() {
 		username: "",
 		seniority: "Junior",
 		role: "Full Stack Engineer",
+		status: "available" as Availability,
 		bio: "",
 		readme: "",
 		avatarStyle: "geometric" as AvatarStyle,
@@ -132,6 +138,7 @@ export default function DashboardPage() {
 						PRINCIPAL: "Principal",
 					}[myDev.seniority as string] ?? "Junior",
 				role: myDev.role ?? "",
+				status: availabilityFromApi(myDev.status),
 				bio: myDev.bio ?? "",
 				readme: myDev.readme ?? "",
 				avatarStyle: (myDev.avatarStyle?.toLowerCase() ??
@@ -216,6 +223,7 @@ export default function DashboardPage() {
 				experienceYears: Number(form.experienceYears),
 				avatarStyle: form.avatarStyle.toUpperCase(),
 				avatarSeed: form.avatarSeed,
+				status: statusToApi(form.status),
 				remoteOk: form.remoteOk,
 				githubUrl: form.githubUrl || null,
 				linkedinUrl: form.linkedinUrl || null,
@@ -554,7 +562,7 @@ export default function DashboardPage() {
 							<div
 								style={{
 									display: "grid",
-									gridTemplateColumns: "1fr 1fr",
+									gridTemplateColumns: "1fr 1fr 1fr",
 									gap: 16,
 								}}
 							>
@@ -589,6 +597,28 @@ export default function DashboardPage() {
 									>
 										{ROLES.map((r) => (
 											<option key={r}>{r}</option>
+										))}
+									</select>
+								</div>
+								<div style={fieldStyle}>
+									<label htmlFor="dashboard-availability" style={labelStyle}>
+										Availability
+									</label>
+									<select
+										id="dashboard-availability"
+										className="input"
+										value={form.status}
+										onChange={(e) =>
+											setForm((f) => ({
+												...f,
+												status: e.target.value as Availability,
+											}))
+										}
+									>
+										{AVAILABILITIES.map((option) => (
+											<option key={option.value} value={option.value}>
+												{option.label}
+											</option>
 										))}
 									</select>
 								</div>

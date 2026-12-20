@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	availabilityFromApi,
 	mapApiDeveloperToFrontend,
 	seniorityToApi,
 	statusToApi,
@@ -114,5 +115,12 @@ describe("wire enum helpers", () => {
 	it("uppercases values that are already in wire format", () => {
 		expect(seniorityToApi("staff")).toBe("STAFF");
 		expect(statusToApi("busy")).toBe("BUSY");
+	});
+
+	it("maps wire availability statuses to their display values", () => {
+		expect(availabilityFromApi("AVAILABLE")).toBe("available");
+		expect(availabilityFromApi("BUSY")).toBe("busy");
+		expect(availabilityFromApi("UNAVAILABLE")).toBe("unavailable");
+		expect(availabilityFromApi("UNKNOWN")).toBe("available");
 	});
 });
