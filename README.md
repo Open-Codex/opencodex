@@ -12,7 +12,7 @@
 - **Public developer profiles** at `/p/[username]` with skills, projects, seniority, availability and social links.
 - **Explore directory** with filters for stack, seniority, location and availability.
 - **Private dashboard** for profile, skills and project management.
-- **Admin panel** for the global skill catalogue (RBAC: `ADMIN` only).
+- **Admin panel** for featured developers and the global skill catalogue (RBAC: `ADMIN` only; skill edit/delete require explicit confirmation).
 - **JWT authentication** with register/login and client-side session hydration.
 - **Geometric avatars** generated from a seed — no image uploads.
 - **Contact form** delivered through EmailJS via a server-side route handler.
@@ -93,7 +93,7 @@ The contact form posts to the same-origin route handler `POST /api/contact`, whi
 
 ## Testing
 
-- 23 spec files, **98 passing tests** (verified 2026-12-20): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping (including availability wire helpers and summary-payload defaults), generated-types drift check (missing document, drift without touching the file, unknown flags), public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options), `AuthContext` (hydration, expired token, logout), `FilterSidebar` (filters, `aria-pressed`, collapsible group state and technology search label), `DeveloperGrid` (pagination keeps filters and marks the current page with `aria-current`), `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary, profile metadata (canonical, robots, OG URL, Twitter card), robots rules, sitemap (all profiles, featured priority, API fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2 defaults and the cookie consent banner (accept/reject, stored choice, footer reopening and GA cookie cleanup), and the dashboard profile load, associated field labels, pressed toggles, top error alert, keyboard skill suggestions, labelled remove actions, save payload with `avatarSeed` and availability `status`, editable seed, availability selector and clearing all skills, the contact flow (route handler validation including subject, EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failure paths, page submit and error states) and the login password-recovery notice.
+- 25 spec files, **107 passing tests** (verified 2026-12-20): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping (including availability wire helpers and summary-payload defaults), generated-types drift check (missing document, drift without touching the file, unknown flags), public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk`, `getMe`, cache options, admin featured toggle), skill service (admin update/delete), `AuthContext` (hydration, expired token, logout), `FilterSidebar` (filters, `aria-pressed`, collapsible group state and technology search label), `DeveloperGrid` (pagination keeps filters and marks the current page with `aria-current`), `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary, profile metadata (canonical, robots, OG URL, Twitter card), robots rules, sitemap (all profiles, featured priority, API fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2 defaults and the cookie consent banner (accept/reject, stored choice, footer reopening and GA cookie cleanup), the admin panel (featured toggle with feedback, edit and delete confirmations with cancel/confirm paths, accessible alert on API failure, non-admin redirect), and the dashboard profile load, associated field labels, pressed toggles, top error alert, keyboard skill suggestions, labelled remove actions, save payload with `avatarSeed` and availability `status`, editable seed, availability selector and clearing all skills, the contact flow (route handler validation including subject, EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failure paths, page submit and error states) and the login password-recovery notice.
 - Specs live in `__tests__/` next to the code under test. The default environment is `node`; a spec that touches the DOM opts in with `// @vitest-environment jsdom` as its first line.
 - `globals` is off: import `describe`/`it`/`expect` from `vitest` explicitly.
 - `allowOnly: false` makes a stray `.only` fail the suite instead of silently skipping tests.
@@ -106,7 +106,7 @@ app/                     App Router routes, layout, metadata, sitemap, robots
   api/contact/           Contact form route handler (EmailJS, server-only env)
   p/[username]/          Public developer profile
   dashboard/             Authenticated profile, skills, projects
-  admin/                 Skill catalogue administration
+  admin/                 Admin panel: featured developers and skill catalogue moderation
 components/
   layout/                Navbar, Footer
   explore/               Filter sidebar, browser-fetched results, developer grid
@@ -133,9 +133,9 @@ Services in `lib/api/`:
 | Service | Responsibility |
 |---|---|
 | `auth.service.ts` | Login and registration |
-| `developer.service.ts` | Paginated directory, profile by username, featured, own-profile update |
+| `developer.service.ts` | Paginated directory, profile by username, featured, own-profile update, admin featured toggle |
 | `project.service.ts` | Project CRUD |
-| `skill.service.ts` | Catalogue, self-assignment, admin creation |
+| `skill.service.ts` | Catalogue, self-assignment, admin creation, editing and deletion |
 
 Wire types are **generated** into `lib/api/openapi.gen.ts` from `talent-api`'s
 `openapi.json` (`pnpm api-types:generate`; `pnpm api-types:check` detects drift).

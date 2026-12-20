@@ -121,6 +121,30 @@ describe("DeveloperService.getMe", () => {
 	});
 });
 
+describe("DeveloperService.setFeatured", () => {
+	beforeEach(() => {
+		fetchApiMock.mockReset();
+	});
+
+	it("sends the featured flag to the admin endpoint", async () => {
+		const payload = {
+			id: "dev-1",
+			username: "ada",
+			name: "Ada Lovelace",
+			featured: true,
+		};
+		fetchApiMock.mockResolvedValue(payload);
+
+		const result = await DeveloperService.setFeatured("dev-1", true);
+
+		expect(fetchApiMock).toHaveBeenCalledWith("/developer/dev-1/featured", {
+			method: "PATCH",
+			body: JSON.stringify({ featured: true }),
+		});
+		expect(result).toEqual(payload);
+	});
+});
+
 describe("DeveloperService.getByUsername", () => {
 	beforeEach(() => {
 		fetchApiMock.mockReset();

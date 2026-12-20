@@ -2,6 +2,7 @@ import { fetchApi, ApiError } from "./client";
 import type { Developer, FilterParams, PaginatedResult } from "../types";
 import {
 	ApiPaginatedResponse,
+	ApiDeveloperFeatured,
 	ApiDeveloperProfile,
 	ApiDeveloperPublic,
 	ApiDeveloperSummary,
@@ -72,6 +73,17 @@ export const DeveloperService = {
 		return fetchApi<ApiDeveloperOwn>("/developer/me", {
 			method: "PATCH",
 			body: JSON.stringify(data),
+		});
+	},
+
+	/** Admin-only: set the featured flag on a developer */
+	async setFeatured(
+		id: string,
+		featured: boolean,
+	): Promise<ApiDeveloperFeatured> {
+		return fetchApi<ApiDeveloperFeatured>(`/developer/${id}/featured`, {
+			method: "PATCH",
+			body: JSON.stringify({ featured }),
 		});
 	},
 };

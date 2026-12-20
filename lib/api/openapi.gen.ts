@@ -124,6 +124,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/developer/{id}/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set the featured flag for a developer */
+        patch: operations["setDeveloperFeatured"];
+        trace?: never;
+    };
     "/api/v1/skill": {
         parameters: {
             query?: never;
@@ -140,6 +157,24 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skill/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a skill from the catalogue */
+        delete: operations["deleteSkill"];
+        options?: never;
+        head?: never;
+        /** Update a skill in the catalogue */
+        patch: operations["updateSkill"];
         trace?: never;
     };
     "/api/v1/skill/me": {
@@ -933,6 +968,36 @@ export interface components {
              */
             updatedAt: string;
         };
+        UpdateFeaturedDto: {
+            /**
+             * @description Whether the developer should be featured on the home page
+             * @example true
+             */
+            featured: boolean;
+        };
+        DeveloperFeaturedResponseDto: {
+            /**
+             * Format: uuid
+             * @description Developer ID
+             * @example 0190f3c2-8f2a-7c3e-9b1a-2d4e6f8a0b1c
+             */
+            id: string;
+            /**
+             * @description Public username
+             * @example jane-doe
+             */
+            username: string;
+            /**
+             * @description Display name
+             * @example Jane Doe
+             */
+            name: string;
+            /**
+             * @description Whether the developer is featured
+             * @example true
+             */
+            featured: boolean;
+        };
         CreateSkillDto: {
             /**
              * @description Unique skill name; stored lowercased
@@ -965,6 +1030,26 @@ export interface components {
              */
             category: "LANGUAGE" | "FRAMEWORK" | "TOOL" | "DATABASE" | "CLOUD";
         };
+        UpdateSkillDto: {
+            /**
+             * @description Unique skill name; trimmed and stored lowercased
+             * @example TypeScript
+             */
+            name?: string;
+            /**
+             * @description Skill category
+             * @example LANGUAGE
+             * @enum {string}
+             */
+            category?: "LANGUAGE" | "FRAMEWORK" | "TOOL" | "DATABASE" | "CLOUD";
+        };
+        MessageResponseDto: {
+            /**
+             * @description Human-readable result message
+             * @example Skills updated successfully
+             */
+            message: string;
+        };
         AssignSkillsDto: {
             /**
              * @description Skill names to assign; replaces the current set (an empty array clears all skills)
@@ -974,13 +1059,6 @@ export interface components {
              *     ]
              */
             skills: string[];
-        };
-        MessageResponseDto: {
-            /**
-             * @description Human-readable result message
-             * @example Skills updated successfully
-             */
-            message: string;
         };
         CreateProjectDto: {
             /**
@@ -1408,6 +1486,69 @@ export interface operations {
             };
         };
     };
+    setDeveloperFeatured: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Developer ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFeaturedDto"];
+            };
+        };
+        responses: {
+            /** @description Updated featured state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeveloperFeaturedResponseDto"];
+                };
+            };
+            /** @description Invalid developer ID or payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Missing or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Developer not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     listSkills: {
         parameters: {
             query?: never;
@@ -1470,6 +1611,137 @@ export interface operations {
             };
             /** @description Admin role required */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Skill already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    deleteSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Skill ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Skill deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponseDto"];
+                };
+            };
+            /** @description Invalid skill ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Missing or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Skill not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    updateSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Skill ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSkillDto"];
+            };
+        };
+        responses: {
+            /** @description Updated skill */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillResponseDto"];
+                };
+            };
+            /** @description Invalid skill ID or payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Missing or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Skill not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
