@@ -2,7 +2,10 @@ import { fetchApi, ApiError } from "./client";
 import type { Developer, FilterParams, PaginatedResult } from "../types";
 import {
 	ApiPaginatedResponse,
-	ApiDeveloper,
+	ApiDeveloperProfile,
+	ApiDeveloperPublic,
+	ApiDeveloperSummary,
+	ApiDeveloperOwn,
 	mapApiDeveloperToFrontend,
 	seniorityToApi,
 	statusToApi,
@@ -42,7 +45,7 @@ export const DeveloperService = {
 		options: RequestInit = {},
 	): Promise<Developer | null> {
 		try {
-			const raw: ApiDeveloper = await fetchApi(
+			const raw: ApiDeveloperPublic = await fetchApi(
 				`/developer/${username}`,
 				options,
 			);
@@ -54,19 +57,19 @@ export const DeveloperService = {
 	},
 
 	async getFeatured(options: RequestInit = {}): Promise<Developer[]> {
-		const raw: ApiDeveloper[] = await fetchApi(
+		const raw: ApiDeveloperSummary[] = await fetchApi(
 			"/developer/featured?limit=6",
 			options,
 		);
 		return raw.map(mapApiDeveloperToFrontend);
 	},
 
-	async getMe(): Promise<ApiDeveloper> {
-		return fetchApi<ApiDeveloper>("/developer/me");
+	async getMe(): Promise<ApiDeveloperProfile> {
+		return fetchApi<ApiDeveloperProfile>("/developer/me");
 	},
 
-	async updateProfile(data: Record<string, unknown>): Promise<ApiDeveloper> {
-		return fetchApi("/developer/me", {
+	async updateProfile(data: Record<string, unknown>): Promise<ApiDeveloperOwn> {
+		return fetchApi<ApiDeveloperOwn>("/developer/me", {
 			method: "PATCH",
 			body: JSON.stringify(data),
 		});

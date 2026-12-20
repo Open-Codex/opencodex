@@ -6,6 +6,24 @@ import type {
 	Seniority,
 	AvatarStyle,
 } from "../types";
+import type { components } from "./openapi.gen";
+
+// ── Wire contract (generated) ──
+//
+// Aliases over the OpenAPI types generated from talent-api's `openapi.json`
+// by `pnpm api-types:generate` (scripts/api-types.mjs). Never hand-write wire
+// shapes here: change the API DTO/Swagger and regenerate.
+
+type Schemas = components["schemas"];
+
+export type ApiSkill = Schemas["SkillResponseDto"];
+export type ApiSkillNested = Schemas["DeveloperSkillEntity"];
+export type ApiProject = Schemas["ProjectResponseDto"];
+export type ApiDeveloperSummary = Schemas["DeveloperSummaryDto"];
+export type ApiDeveloperPublic = Schemas["DeveloperPublicProfileDto"];
+export type ApiDeveloperProfile = Schemas["DeveloperProfileDto"];
+export type ApiDeveloperOwn = Schemas["DeveloperOwnDto"];
+export type ApiPaginatedResponse = Schemas["DeveloperListResponseDto"];
 
 // ── Enum maps ──
 
@@ -44,71 +62,35 @@ const AVATAR_MAP: Record<string, AvatarStyle> = {
 	ABSTRACT: "abstract",
 };
 
-// ── Raw API interfaces ──
-
-export interface ApiSkillNested {
-	skill: { name: string; category?: string };
-}
-
-export interface ApiDeveloper {
-	id: string;
-	email?: string;
-	name: string;
-	username: string;
-	seniority: string;
-	role: string;
-	bio: string | null;
-	readme: string | null;
-	location: string | null;
-	experienceYears: number;
-	avatarStyle: string;
-	avatarSeed: string;
-	status: string;
-	remoteOk: boolean;
-	featured: boolean;
-	githubUrl: string | null;
-	linkedinUrl: string | null;
-	twitterUrl: string | null;
-	portfolioUrl: string | null;
-	skills?: ApiSkillNested[];
-	projects?: ApiProject[];
-}
-
-export interface ApiProject {
-	id: string;
-	title: string;
-	description: string;
-	repoUrl: string | null;
-	productionUrl: string | null;
-}
-
-export interface ApiPaginatedResponse {
-	data: ApiDeveloper[];
-	meta: { total: number; page: number; lastPage: number };
-}
-
-export interface ApiSkill {
-	id: string;
-	name: string;
-	category: string;
-}
-
 // ── Transformers ──
 
-export function mapApiDeveloperToFrontend(api: ApiDeveloper): Developer {
+export function mapApiDeveloperToFrontend(
+	api: ApiDeveloperSummary | ApiDeveloperPublic,
+): Developer {
 	const skills: Skill[] = (api.skills ?? []).map((s) => ({
 		name: s.skill.name,
 		category: (s.skill.category?.toLowerCase() ?? "tool") as Skill["category"],
 	}));
 
-	const projects: Project[] = (api.projects ?? []).map((p) => ({
-		id: p.id,
-		title: p.title,
-		description: p.description,
-		repoUrl: p.repoUrl ?? undefined,
-		productionUrl: p.productionUrl ?? undefined,
-		tags: [],
-	}));
+	// Listing payloads (DeveloperSummaryDto) omit projects, README and social
+	// URLs; only the public profile carries them.
+	const projects: Project[] =
+		"projects" in api
+			? (api.projects ?? []).map((p) => ({
+					id: p.id,
+					title: p.title,
+					description: p.description,
+					repoUrl: p.repoUrl ?? undefined,
+					productionUrl: p.productionUrl ?? undefined,
+					tags: [],
+				}))
+			: [];
+
+	const readme = "readme" in api ? api.readme : null;
+	const githubUrl = "githubUrl" in api ? api.githubUrl : null;
+	const linkedinUrl = "linkedinUrl" in api ? api.linkedinUrl : null;
+	const twitterUrl = "twitterUrl" in api ? api.twitterUrl : null;
+	const portfolioUrl = "portfolioUrl" in api ? api.portfolioUrl : null;
 
 	return {
 		id: api.id,
@@ -122,14 +104,14 @@ export function mapApiDeveloperToFrontend(api: ApiDeveloper): Developer {
 		country: "",
 		languages: [],
 		bio: api.bio ?? "",
-		readme: api.readme ?? "",
+		readme: readme ?? "",
 		skills,
 		projects,
 		social: {
-			github: api.githubUrl ?? undefined,
-			linkedin: api.linkedinUrl ?? undefined,
-			twitter: api.twitterUrl ?? undefined,
-			website: api.portfolioUrl ?? undefined,
+			github: githubUrl ?? undefined,
+			linkedin: linkedinUrl ?? undefined,
+			twitter: twitterUrl ?? undefined,
+			website: portfolioUrl ?? undefined,
 		},
 		availability: availabilityFromApi(api.status),
 		yearsOfExperience: api.experienceYears,

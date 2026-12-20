@@ -1,9 +1,13 @@
-import type { ApiDeveloper } from "@/lib/api/types";
+import type { ApiDeveloperPublic } from "@/lib/api/types";
 import type { Developer } from "@/lib/types";
 
+// The public profile schema has no `email`; the fixture accepts an optional
+// one so tests can prove the mapper drops fields outside the public contract.
+export type ApiDeveloperFixture = ApiDeveloperPublic & { email?: string };
+
 export function apiDeveloper(
-	overrides: Partial<ApiDeveloper> = {},
-): ApiDeveloper {
+	overrides: Partial<ApiDeveloperFixture> = {},
+): ApiDeveloperFixture {
 	return {
 		id: "dev-1",
 		name: "Ada Lovelace",
@@ -23,6 +27,10 @@ export function apiDeveloper(
 		linkedinUrl: null,
 		twitterUrl: null,
 		portfolioUrl: "https://ada.dev",
+		createdAt: "2026-12-12T10:00:00.000Z",
+		updatedAt: "2026-12-12T10:00:00.000Z",
+		skills: [],
+		projects: [],
 		...overrides,
 	};
 }

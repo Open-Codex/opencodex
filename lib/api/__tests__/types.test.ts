@@ -5,6 +5,7 @@ import {
 	seniorityToApi,
 	statusToApi,
 } from "@/lib/api/types";
+import type { ApiDeveloperPublic } from "@/lib/api/types";
 import { apiDeveloper } from "@/test/fixtures";
 
 describe("mapApiDeveloperToFrontend", () => {
@@ -51,14 +52,16 @@ describe("mapApiDeveloperToFrontend", () => {
 	});
 
 	it("lowercases the skill category and defaults it to tool", () => {
-		const developer = mapApiDeveloperToFrontend(
-			apiDeveloper({
-				skills: [
-					{ skill: { name: "TypeScript", category: "LANGUAGE" } },
-					{ skill: { name: "Figma" } },
-				],
-			}),
-		);
+		// The API requires a category; the mapper still defaults missing ones.
+		const withMissingCategory = {
+			...apiDeveloper(),
+			skills: [
+				{ skill: { name: "TypeScript", category: "LANGUAGE" } },
+				{ skill: { name: "Figma" } },
+			],
+		} as unknown as ApiDeveloperPublic;
+
+		const developer = mapApiDeveloperToFrontend(withMissingCategory);
 
 		expect(developer.skills).toEqual([
 			{ name: "TypeScript", category: "language" },
@@ -72,10 +75,13 @@ describe("mapApiDeveloperToFrontend", () => {
 				projects: [
 					{
 						id: "proj-1",
+						developerId: "dev-1",
 						title: "Talent Hub",
 						description: "A directory",
 						repoUrl: "https://github.com/ada/hub",
 						productionUrl: null,
+						createdAt: "2026-12-12T10:00:00.000Z",
+						updatedAt: "2026-12-12T10:00:00.000Z",
 					},
 				],
 			}),
@@ -94,9 +100,15 @@ describe("mapApiDeveloperToFrontend", () => {
 	});
 
 	it("falls back to safe defaults for unknown enum values", () => {
-		const developer = mapApiDeveloperToFrontend(
-			apiDeveloper({ seniority: "UNKNOWN", status: "UNKNOWN", avatarStyle: "UNKNOWN" }),
-		);
+		// Out-of-contract wire values still get safe UI defaults at runtime.
+		const withUnknownEnums = {
+			...apiDeveloper(),
+			seniority: "UNKNOWN",
+			status: "UNKNOWN",
+			avatarStyle: "UNKNOWN",
+		} as unknown as ApiDeveloperPublic;
+
+		const developer = mapApiDeveloperToFrontend(withUnknownEnums);
 
 		expect(developer.seniority).toBe("Mid");
 		expect(developer.availability).toBe("available");
