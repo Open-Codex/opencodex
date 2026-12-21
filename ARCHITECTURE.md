@@ -172,7 +172,7 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 27 spec files and **119 passing tests** (verified 2026-12-21): API client (including
+- 29 spec files and **128 passing tests** (verified 2026-12-21): API client (including
   cache modes), API type mapping (including summary payload defaults and unknown enum
   fallbacks), generated-types drift check (missing document, drift without modifying the
   file, unknown flags), public data helpers (cache options and error
@@ -184,7 +184,9 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   home featured states, profile error boundary, profile metadata (canonical, robots, OG
   URL and Twitter card), developer card export (accessible button, mocked
   `html2canvas-pro` capture and download, loading state, empty fields, long-name
-  truncation, skill cap, accessible error and profile integration), robots rules, sitemap
+  truncation, skill cap, accessible error, profile integration and regression probes for
+  truncation boundaries, filename sanitization, hostile-text escaping, SSR and
+  SkillBadge sizes), robots rules, sitemap
   (all profiles, featured priority and API fallback), private route `noindex` metadata,
   privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2
   defaults and the cookie consent banner (accept/reject, stored choice, footer reopening

@@ -26,8 +26,9 @@ const ERROR_MESSAGE = "Could not generate the card. Please try again.";
 
 export function truncateCardText(value: string, maxLength: number): string {
 	const trimmed = (value ?? "").trim();
-	if (trimmed.length <= maxLength) return trimmed;
-	return `${trimmed.slice(0, maxLength - 1).trimEnd()}…`;
+	const characters = Array.from(trimmed);
+	if (characters.length <= maxLength) return trimmed;
+	return `${characters.slice(0, maxLength - 1).join("").trimEnd()}…`;
 }
 
 export function buildCardFilename(username: string | undefined): string {
@@ -39,21 +40,21 @@ export function buildCardFilename(username: string | undefined): string {
 	return `opencodex-${safe || "developer"}-card.png`;
 }
 
-function cardName(developer: Developer): string {
+function cardName(developer: DeveloperCardData): string {
 	const name = (developer.name ?? "").trim();
 	if (name) return name;
 	const username = (developer.username ?? "").trim();
 	return username ? `@${username}` : "Developer";
 }
 
-function cardHeadline(developer: Developer): string {
+function cardHeadline(developer: DeveloperCardData): string {
 	return [developer.seniority, developer.role]
 		.map((part) => (typeof part === "string" ? part.trim() : ""))
 		.filter(Boolean)
 		.join(" ");
 }
 
-function cardSkills(developer: Developer): Skill[] {
+function cardSkills(developer: DeveloperCardData): Skill[] {
 	return (developer.skills ?? [])
 		.filter(
 			(skill) => typeof skill?.name === "string" && skill.name.trim().length > 0,
@@ -66,8 +67,19 @@ function cardSkills(developer: Developer): Skill[] {
 		}));
 }
 
+export type DeveloperCardData = Pick<
+	Developer,
+	| "name"
+	| "username"
+	| "seniority"
+	| "role"
+	| "avatarStyle"
+	| "avatarSeed"
+	| "skills"
+>;
+
 interface DeveloperCardArtworkProps {
-	developer: Developer;
+	developer: DeveloperCardData;
 	cardRef?: Ref<HTMLDivElement>;
 }
 
@@ -198,8 +210,12 @@ export function DeveloperCardArtwork({
 								Skills
 							</p>
 							<div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-								{visibleSkills.map((skill) => (
-									<SkillBadge key={skill.name} skill={skill} size="lg" />
+								{visibleSkills.map((skill, index) => (
+									<SkillBadge
+										key={`${skill.name}-${index}`}
+										skill={skill}
+										size="lg"
+									/>
 								))}
 								{hiddenSkills > 0 && (
 									<span
@@ -229,7 +245,7 @@ export function DeveloperCardArtwork({
 }
 
 interface ExportDeveloperCardProps {
-	developer: Developer;
+	developer: DeveloperCardData;
 }
 
 export function ExportDeveloperCard({ developer }: ExportDeveloperCardProps) {
@@ -256,10 +272,14 @@ export function ExportDeveloperCard({ developer }: ExportDeveloperCardProps) {
 			const link = document.createElement("a");
 			link.href = objectUrl;
 			link.download = buildCardFilename(developer.username);
-			document.body.appendChild(link);
-			link.click();
-			link.remove();
-			URL.revokeObjectURL(objectUrl);
+			try {
+				document.body.appendChild(link);
+				link.click();
+			} finally {
+				link.remove();
+				// Defer revocation so the browser can start the download from the blob URL.
+				setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+			}
 		} catch (err) {
 			console.error("Failed to export developer card", err);
 			setError(ERROR_MESSAGE);

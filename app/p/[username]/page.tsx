@@ -360,7 +360,17 @@ export default async function ProfilePage({ params, searchParams }: ProfilePageP
 
 							{/* Developer Card export */}
 							<div className="divider" style={{ margin: "16px 0" }} />
-							<ExportDeveloperCard developer={dev} />
+							<ExportDeveloperCard
+								developer={{
+									name: dev.name,
+									username: dev.username,
+									seniority: dev.seniority,
+									role: dev.role,
+									avatarStyle: dev.avatarStyle,
+									avatarSeed: dev.avatarSeed,
+									skills: dev.skills,
+								}}
+							/>
 						</div>
 					</aside>
 

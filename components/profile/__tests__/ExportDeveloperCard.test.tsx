@@ -114,7 +114,9 @@ describe("ExportDeveloperCard", () => {
 		expect(clickedAnchor).toBeDefined();
 		expect(clickedAnchor?.download).toBe("opencodex-ada-card.png");
 		expect(clickedAnchor?.href).toContain("blob:card-url");
-		expect(revokeObjectURL).toHaveBeenCalledWith("blob:card-url");
+		await waitFor(() =>
+			expect(revokeObjectURL).toHaveBeenCalledWith("blob:card-url"),
+		);
 		await waitFor(() =>
 			expect(
 				screen.getByRole("button", { name: /download developer card/i }),
