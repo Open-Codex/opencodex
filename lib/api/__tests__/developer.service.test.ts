@@ -68,6 +68,17 @@ describe("DeveloperService.getAll", () => {
 
 		expect(requestedParams()).toEqual({ limit: "9" });
 	});
+
+	it("forwards a trimmed search term and omits blank terms", async () => {
+		fetchApiMock.mockResolvedValue(emptyPage());
+
+		await DeveloperService.getAll({ search: "  ada  ", limit: 10 });
+		expect(requestedParams()).toEqual({ limit: "10", search: "ada" });
+
+		fetchApiMock.mockClear();
+		await DeveloperService.getAll({ search: "   " });
+		expect(requestedParams()).toEqual({ limit: "9" });
+	});
 });
 
 describe("DeveloperService.getFeatured", () => {

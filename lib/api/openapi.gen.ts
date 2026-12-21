@@ -1315,6 +1315,8 @@ export interface operations {
                 role?: string;
                 /** @description Filter by remote work availability */
                 remoteOk?: boolean;
+                /** @description Case-insensitive search over name, username and role */
+                search?: string;
             };
             header?: never;
             path?: never;

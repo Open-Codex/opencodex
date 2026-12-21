@@ -59,6 +59,7 @@ export interface FilterParams {
 	availability?: string;
 	remote?: string;
 	language?: string;
+	search?: string;
 	page?: number;
 	limit?: number;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthContext";
 import { SkillService, type SkillCategory } from "@/lib/api/skill.service";
@@ -26,7 +26,9 @@ const CATEGORIES: { value: SkillCategory; label: string; color: string }[] = [
   { value: "CLOUD", label: "Cloud", color: "#06b6d4" },
 ];
 
-const DEVELOPERS_PAGE_SIZE = 50;
+const DEVELOPERS_PAGE_SIZE = 10;
+
+type AdminTab = "featured" | "skills";
 
 interface PendingEdit {
   id: string;
@@ -66,7 +68,14 @@ export default function AdminPage() {
   const [developersError, setDevelopersError] = useState("");
   const [developerPage, setDeveloperPage] = useState(1);
   const [developerTotalPages, setDeveloperTotalPages] = useState(1);
+  const [developersTotal, setDevelopersTotal] = useState(0);
+  const [searchInput, setSearchInput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState<AdminTab>("featured");
   const [featuredBusyId, setFeaturedBusyId] = useState<string | null>(null);
+  const developerRequestRef = useRef(0);
+  const featuredTabRef = useRef<HTMLButtonElement>(null);
+  const skillsTabRef = useRef<HTMLButtonElement>(null);
 
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState<SkillCategory>("LANGUAGE");
@@ -102,23 +111,34 @@ export default function AdminPage() {
     }
   }, []);
 
-  const loadDevelopers = useCallback(async (page: number) => {
-    setDevelopersLoading(true);
-    setDevelopersError("");
-    try {
-      const result = await DeveloperService.getAll({
-        page,
-        limit: DEVELOPERS_PAGE_SIZE,
-      });
-      setDevelopers(result.data);
-      setDeveloperPage(result.page || page);
-      setDeveloperTotalPages(Math.max(1, result.totalPages));
-    } catch (err: unknown) {
-      setDevelopersError(errorMessage(err, "Failed to load developers"));
-    } finally {
-      setDevelopersLoading(false);
-    }
-  }, []);
+  const loadDevelopers = useCallback(
+    async (page: number, query = "") => {
+      const requestId = ++developerRequestRef.current;
+      const term = query.trim();
+      setDevelopersLoading(true);
+      setDevelopersError("");
+      try {
+        const result = await DeveloperService.getAll({
+          page,
+          limit: DEVELOPERS_PAGE_SIZE,
+          ...(term ? { search: term } : {}),
+        });
+        if (requestId !== developerRequestRef.current) return;
+        setDevelopers(result.data);
+        setDeveloperPage(result.page || page);
+        setDeveloperTotalPages(Math.max(1, result.totalPages));
+        setDevelopersTotal(result.total);
+      } catch (err: unknown) {
+        if (requestId !== developerRequestRef.current) return;
+        setDevelopersError(errorMessage(err, "Failed to load developers"));
+      } finally {
+        if (requestId === developerRequestRef.current) {
+          setDevelopersLoading(false);
+        }
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (user?.systemRole !== "ADMIN") return;
@@ -140,22 +160,27 @@ export default function AdminPage() {
         if (!cancelled) setSkillsLoading(false);
       });
 
+    const requestId = ++developerRequestRef.current;
+
     void DeveloperService.getAll({ page: 1, limit: DEVELOPERS_PAGE_SIZE })
       .then((result) => {
-        if (!cancelled) {
+        if (!cancelled && requestId === developerRequestRef.current) {
           setDevelopers(result.data);
           setDeveloperPage(result.page || 1);
           setDeveloperTotalPages(Math.max(1, result.totalPages));
+          setDevelopersTotal(result.total);
           setDevelopersError("");
         }
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
+        if (!cancelled && requestId === developerRequestRef.current) {
           setDevelopersError(errorMessage(err, "Failed to load developers"));
         }
       })
       .finally(() => {
-        if (!cancelled) setDevelopersLoading(false);
+        if (!cancelled && requestId === developerRequestRef.current) {
+          setDevelopersLoading(false);
+        }
       });
 
     return () => {
@@ -166,6 +191,49 @@ export default function AdminPage() {
   const clearFeedback = () => {
     setError("");
     setSuccess("");
+  };
+
+  const submitSearch = (term: string) => {
+    const normalized = term.trim();
+    clearFeedback();
+    setSearchQuery(normalized);
+    setDeveloperPage(1);
+    void loadDevelopers(1, normalized);
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitSearch(searchInput);
+  };
+
+  const clearSearch = () => {
+    setSearchInput("");
+    submitSearch("");
+  };
+
+  const handleTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    current: AdminTab,
+  ) => {
+    if (
+      event.key !== "ArrowRight" &&
+      event.key !== "ArrowLeft" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    ) {
+      return;
+    }
+    event.preventDefault();
+    const next: AdminTab =
+      event.key === "Home"
+        ? "featured"
+        : event.key === "End"
+          ? "skills"
+          : current === "featured"
+            ? "skills"
+            : "featured";
+    setActiveTab(next);
+    (next === "featured" ? featuredTabRef : skillsTabRef).current?.focus();
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -354,6 +422,85 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* Tabs */}
+        <div
+          role="tablist"
+          aria-label="Admin sections"
+          style={{
+            display: "flex",
+            gap: 4,
+            borderBottom: "1px solid var(--border-base)",
+            marginBottom: 24,
+          }}
+        >
+          <button
+            ref={featuredTabRef}
+            type="button"
+            role="tab"
+            id="admin-tab-featured"
+            aria-selected={activeTab === "featured"}
+            aria-controls="admin-panel-featured"
+            tabIndex={activeTab === "featured" ? 0 : -1}
+            onClick={() => setActiveTab("featured")}
+            onKeyDown={(e) => handleTabKeyDown(e, "featured")}
+            style={{
+              padding: "10px 16px",
+              background: "transparent",
+              border: "none",
+              borderBottom:
+                activeTab === "featured"
+                  ? "2px solid var(--brand-primary)"
+                  : "2px solid transparent",
+              color:
+                activeTab === "featured"
+                  ? "var(--text-primary)"
+                  : "var(--text-muted)",
+              fontWeight: activeTab === "featured" ? 700 : 500,
+              fontSize: 14,
+              cursor: "pointer",
+              marginBottom: -1,
+            }}
+          >
+            Featured Developers
+          </button>
+          <button
+            ref={skillsTabRef}
+            type="button"
+            role="tab"
+            id="admin-tab-skills"
+            aria-selected={activeTab === "skills"}
+            aria-controls="admin-panel-skills"
+            tabIndex={activeTab === "skills" ? 0 : -1}
+            onClick={() => setActiveTab("skills")}
+            onKeyDown={(e) => handleTabKeyDown(e, "skills")}
+            style={{
+              padding: "10px 16px",
+              background: "transparent",
+              border: "none",
+              borderBottom:
+                activeTab === "skills"
+                  ? "2px solid var(--brand-primary)"
+                  : "2px solid transparent",
+              color:
+                activeTab === "skills"
+                  ? "var(--text-primary)"
+                  : "var(--text-muted)",
+              fontWeight: activeTab === "skills" ? 700 : 500,
+              fontSize: 14,
+              cursor: "pointer",
+              marginBottom: -1,
+            }}
+          >
+            Skills
+          </button>
+        </div>
+
+        {activeTab === "featured" && (
+          <div
+            role="tabpanel"
+            id="admin-panel-featured"
+            aria-labelledby="admin-tab-featured"
+          >
         {/* Featured developers */}
         <section
           className="card"
@@ -376,12 +523,70 @@ export default function AdminPage() {
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
-                onClick={() => void loadDevelopers(developerPage)}
+                onClick={() =>
+                  void loadDevelopers(developerPage, searchQuery)
+                }
               >
                 <RefreshCw size={14} /> Retry
               </button>
             )}
           </div>
+
+          <form
+            onSubmit={handleSearchSubmit}
+            style={{
+              display: "flex",
+              gap: 8,
+              alignItems: "flex-end",
+              flexWrap: "wrap",
+              marginBottom: 16,
+            }}
+          >
+            <div style={{ flex: 1, minWidth: 200 }}>
+              <label
+                htmlFor="developer-search"
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "var(--text-muted)",
+                  display: "block",
+                  marginBottom: 4,
+                }}
+              >
+                Search developers
+              </label>
+              <input
+                id="developer-search"
+                className="input"
+                type="search"
+                placeholder="Name, username or role"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="btn btn-primary btn-sm" style={{ height: 40 }}>
+              Search
+            </button>
+            {(searchInput || searchQuery) && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ height: 40 }}
+                onClick={clearSearch}
+              >
+                Clear
+              </button>
+            )}
+          </form>
+
+          {!developersLoading && !developersError && (
+            <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 8 }}>
+              {searchQuery
+                ? `${developersTotal} matching ${developersTotal === 1 ? "developer" : "developers"} for "${searchQuery}"`
+                : `${developersTotal} ${developersTotal === 1 ? "developer" : "developers"}`}
+              {" · "}Page {developerPage} of {developerTotalPages}
+            </p>
+          )}
 
           {developersLoading ? (
             <div role="status" aria-label="Loading developers" style={{ display: "grid", gap: 10 }}>
@@ -393,7 +598,9 @@ export default function AdminPage() {
             <p role="alert" style={{ fontSize: 13, color: "#ef4444" }}>{developersError}</p>
           ) : developers.length === 0 ? (
             <p style={{ fontSize: 13, color: "var(--text-muted)", fontStyle: "italic" }}>
-              No developers found.
+              {searchQuery
+                ? `No developers match "${searchQuery}".`
+                : "No developers found."}
             </p>
           ) : (
             <>
@@ -440,7 +647,9 @@ export default function AdminPage() {
                     type="button"
                     className="btn btn-ghost btn-sm"
                     disabled={developerPage <= 1}
-                    onClick={() => void loadDevelopers(developerPage - 1)}
+                    onClick={() =>
+                      void loadDevelopers(developerPage - 1, searchQuery)
+                    }
                   >
                     Previous page
                   </button>
@@ -451,7 +660,9 @@ export default function AdminPage() {
                     type="button"
                     className="btn btn-ghost btn-sm"
                     disabled={developerPage >= developerTotalPages}
-                    onClick={() => void loadDevelopers(developerPage + 1)}
+                    onClick={() =>
+                      void loadDevelopers(developerPage + 1, searchQuery)
+                    }
                   >
                     Next page
                   </button>
@@ -460,7 +671,15 @@ export default function AdminPage() {
             </>
           )}
         </section>
+          </div>
+        )}
 
+        {activeTab === "skills" && (
+          <div
+            role="tabpanel"
+            id="admin-panel-skills"
+            aria-labelledby="admin-tab-skills"
+          >
         {/* Create skill form */}
         <div className="card" style={{ padding: 24, marginBottom: 28 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>Add New Skill</h2>
@@ -765,6 +984,8 @@ export default function AdminPage() {
             </div>
           )}
         </section>
+          </div>
+        )}
 
         {/* Stats */}
         <div style={{
