@@ -3,6 +3,7 @@ import { getDeveloperByUsername } from "@/lib/mock-actions";
 import { AvatarDisplay } from "@/components/ui/AvatarDisplay";
 import { SkillBadge } from "@/components/ui/SkillBadge";
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
+import { ExportDeveloperCard } from "@/components/profile/ExportDeveloperCard";
 import {
 	MapPin,
 	Globe,
@@ -356,6 +357,10 @@ export default async function ProfilePage({ params, searchParams }: ProfilePageP
 									</a>
 								)}
 							</div>
+
+							{/* Developer Card export */}
+							<div className="divider" style={{ margin: "16px 0" }} />
+							<ExportDeveloperCard developer={dev} />
 						</div>
 					</aside>
 
