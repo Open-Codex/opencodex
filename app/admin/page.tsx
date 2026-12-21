@@ -4,28 +4,83 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthContext";
 import { SkillService, type SkillCategory } from "@/lib/api/skill.service";
+import { DeveloperService } from "@/lib/api/developer.service";
 import type { ApiSkill } from "@/lib/api/types";
-import { Plus, Shield, AlertCircle, CheckCircle } from "lucide-react";
+import type { Developer } from "@/lib/types";
+import {
+  Plus,
+  Shield,
+  AlertCircle,
+  CheckCircle,
+  Star,
+  Pencil,
+  Trash2,
+  RefreshCw,
+} from "lucide-react";
 
 const CATEGORIES: { value: SkillCategory; label: string; color: string }[] = [
-  { value: "LANGUAGE",  label: "Language",  color: "#3b82f6" },
+  { value: "LANGUAGE", label: "Language", color: "#3b82f6" },
   { value: "FRAMEWORK", label: "Framework", color: "#8b5cf6" },
-  { value: "TOOL",      label: "Tool",      color: "#f59e0b" },
-  { value: "DATABASE",  label: "Database",  color: "#10b981" },
-  { value: "CLOUD",     label: "Cloud",     color: "#06b6d4" },
+  { value: "TOOL", label: "Tool", color: "#f59e0b" },
+  { value: "DATABASE", label: "Database", color: "#10b981" },
+  { value: "CLOUD", label: "Cloud", color: "#06b6d4" },
 ];
+
+const DEVELOPERS_PAGE_SIZE = 50;
+
+interface PendingEdit {
+  id: string;
+  name: string;
+  category: SkillCategory;
+}
+
+function categoryLabel(category: SkillCategory): string {
+  return CATEGORIES.find((item) => item.value === category)?.label ?? category;
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+function describePendingEdit(skill: ApiSkill, pending: PendingEdit): string {
+  const changes: string[] = [];
+  if (pending.name !== skill.name) {
+    changes.push(`rename to "${pending.name}"`);
+  }
+  if (pending.category !== skill.category) {
+    changes.push(`move to ${categoryLabel(pending.category)}`);
+  }
+  return changes.length > 0 ? changes.join(" and ") : "Apply the changes?";
+}
 
 export default function AdminPage() {
   const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
 
   const [skills, setSkills] = useState<ApiSkill[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [skillsLoading, setSkillsLoading] = useState(true);
+  const [skillsError, setSkillsError] = useState("");
+
+  const [developers, setDevelopers] = useState<Developer[]>([]);
+  const [developersLoading, setDevelopersLoading] = useState(true);
+  const [developersError, setDevelopersError] = useState("");
+  const [developerPage, setDeveloperPage] = useState(1);
+  const [developerTotalPages, setDeveloperTotalPages] = useState(1);
+  const [featuredBusyId, setFeaturedBusyId] = useState<string | null>(null);
+
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState<SkillCategory>("LANGUAGE");
   const [saving, setSaving] = useState(false);
+
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editCategory, setEditCategory] = useState<SkillCategory>("LANGUAGE");
+  const [pendingEdit, setPendingEdit] = useState<PendingEdit | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
 
   // Redirect non-admins
   useEffect(() => {
@@ -35,40 +90,205 @@ export default function AdminPage() {
   }, [authLoading, user, router]);
 
   const loadSkills = useCallback(async () => {
-    setLoading(true);
+    setSkillsLoading(true);
+    setSkillsError("");
     try {
       const data = await SkillService.getAll();
       setSkills(data);
-    } catch {
-      setError("Failed to load skills");
+    } catch (err: unknown) {
+      setSkillsError(errorMessage(err, "Failed to load skills"));
     } finally {
-      setLoading(false);
+      setSkillsLoading(false);
+    }
+  }, []);
+
+  const loadDevelopers = useCallback(async (page: number) => {
+    setDevelopersLoading(true);
+    setDevelopersError("");
+    try {
+      const result = await DeveloperService.getAll({
+        page,
+        limit: DEVELOPERS_PAGE_SIZE,
+      });
+      setDevelopers(result.data);
+      setDeveloperPage(result.page || page);
+      setDeveloperTotalPages(Math.max(1, result.totalPages));
+    } catch (err: unknown) {
+      setDevelopersError(errorMessage(err, "Failed to load developers"));
+    } finally {
+      setDevelopersLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    // Load once the authenticated admin is known; loadSkills sets the loading
-    // flag synchronously before awaiting.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch in effect; no data layer until the test setup lands
-    if (user?.systemRole === "ADMIN") loadSkills();
-  }, [user, loadSkills]);
+    if (user?.systemRole !== "ADMIN") return;
+    let cancelled = false;
+
+    void SkillService.getAll()
+      .then((data) => {
+        if (!cancelled) {
+          setSkills(data);
+          setSkillsError("");
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setSkillsError(errorMessage(err, "Failed to load skills"));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSkillsLoading(false);
+      });
+
+    void DeveloperService.getAll({ page: 1, limit: DEVELOPERS_PAGE_SIZE })
+      .then((result) => {
+        if (!cancelled) {
+          setDevelopers(result.data);
+          setDeveloperPage(result.page || 1);
+          setDeveloperTotalPages(Math.max(1, result.totalPages));
+          setDevelopersError("");
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setDevelopersError(errorMessage(err, "Failed to load developers"));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setDevelopersLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const clearFeedback = () => {
+    setError("");
+    setSuccess("");
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
-    setError("");
-    setSuccess("");
+    clearFeedback();
     setSaving(true);
     try {
-      const created = await SkillService.create({ name: newName.trim(), category: newCategory });
+      const created = await SkillService.create({
+        name: newName.trim(),
+        category: newCategory,
+      });
       setSkills((prev) => [...prev, created]);
       setNewName("");
       setSuccess(`"${created.name}" created successfully`);
-      setTimeout(() => setSuccess(""), 3000);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create skill");
+      setError(errorMessage(err, "Failed to create skill"));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleToggleFeatured = async (developer: Developer) => {
+    clearFeedback();
+    setFeaturedBusyId(developer.id);
+    try {
+      const updated = await DeveloperService.setFeatured(
+        developer.id,
+        !developer.featured,
+      );
+      setDevelopers((prev) =>
+        prev.map((item) =>
+          item.id === updated.id
+            ? { ...item, featured: updated.featured }
+            : item,
+        ),
+      );
+      setSuccess(
+        `${updated.name} ${updated.featured ? "is now featured" : "is no longer featured"}.`,
+      );
+    } catch (err: unknown) {
+      setError(errorMessage(err, "Failed to update featured status"));
+    } finally {
+      setFeaturedBusyId(null);
+    }
+  };
+
+  const startEdit = (skill: ApiSkill) => {
+    clearFeedback();
+    setDeletingId(null);
+    setPendingEdit(null);
+    setEditingId(skill.id);
+    setEditName(skill.name);
+    setEditCategory(skill.category);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setPendingEdit(null);
+  };
+
+  const handleEditReview = (e: React.FormEvent, skill: ApiSkill) => {
+    e.preventDefault();
+    clearFeedback();
+    const trimmed = editName.trim();
+    if (!trimmed) {
+      setError("Skill name cannot be blank.");
+      return;
+    }
+    if (trimmed === skill.name && editCategory === skill.category) {
+      setError("No changes to save.");
+      return;
+    }
+    setPendingEdit({ id: skill.id, name: trimmed, category: editCategory });
+  };
+
+  const confirmEdit = async () => {
+    if (!pendingEdit) return;
+    clearFeedback();
+    setActionBusyId(pendingEdit.id);
+    try {
+      const updated = await SkillService.update(pendingEdit.id, {
+        name: pendingEdit.name,
+        category: pendingEdit.category,
+      });
+      setSkills((prev) =>
+        prev.map((skill) => (skill.id === updated.id ? updated : skill)),
+      );
+      setSuccess(`"${updated.name}" updated successfully`);
+      setEditingId(null);
+      setPendingEdit(null);
+    } catch (err: unknown) {
+      setError(errorMessage(err, "Failed to update skill"));
+      setPendingEdit(null);
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const startDelete = (skill: ApiSkill) => {
+    clearFeedback();
+    setEditingId(null);
+    setPendingEdit(null);
+    setDeletingId(skill.id);
+  };
+
+  const cancelDelete = () => {
+    setDeletingId(null);
+  };
+
+  const confirmDelete = async (skill: ApiSkill) => {
+    clearFeedback();
+    setActionBusyId(skill.id);
+    try {
+      await SkillService.remove(skill.id);
+      setSkills((prev) => prev.filter((item) => item.id !== skill.id));
+      setSuccess(`"${skill.name}" deleted`);
+      setDeletingId(null);
+    } catch (err: unknown) {
+      setError(errorMessage(err, "Failed to delete skill"));
+      setDeletingId(null);
+    } finally {
+      setActionBusyId(null);
     }
   };
 
@@ -100,31 +320,160 @@ export default function AdminPage() {
           </div>
           <div>
             <h1 style={{ fontSize: "1.75rem", fontWeight: 800, letterSpacing: "-0.5px" }}>Admin Panel</h1>
-            <p style={{ fontSize: 14, color: "var(--text-muted)", marginTop: 2 }}>Manage skill catalogue</p>
+            <p style={{ fontSize: 14, color: "var(--text-muted)", marginTop: 2 }}>
+              Manage featured developers and the skill catalogue
+            </p>
           </div>
         </div>
 
-        {/* Alerts */}
+        {/* Feedback */}
         {error && (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: "var(--radius-md)", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#ef4444", fontSize: 13, marginBottom: 20 }}>
+          <div
+            role="alert"
+            style={{
+              display: "flex", alignItems: "center", gap: 8,
+              padding: "10px 14px", borderRadius: "var(--radius-md)",
+              background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)",
+              color: "#ef4444", fontSize: 13, marginBottom: 20,
+            }}
+          >
             <AlertCircle size={15} /> {error}
           </div>
         )}
         {success && (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: "var(--radius-md)", background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.3)", color: "#22c55e", fontSize: 13, marginBottom: 20 }}>
+          <div
+            role="status"
+            style={{
+              display: "flex", alignItems: "center", gap: 8,
+              padding: "10px 14px", borderRadius: "var(--radius-md)",
+              background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.3)",
+              color: "#22c55e", fontSize: 13, marginBottom: 20,
+            }}
+          >
             <CheckCircle size={15} /> {success}
           </div>
         )}
+
+        {/* Featured developers */}
+        <section
+          className="card"
+          aria-labelledby="featured-developers-heading"
+          style={{ padding: 24, marginBottom: 28 }}
+        >
+          <div style={{
+            display: "flex", alignItems: "flex-start", justifyContent: "space-between",
+            gap: 12, marginBottom: 16, flexWrap: "wrap",
+          }}>
+            <div>
+              <h2 id="featured-developers-heading" style={{ fontSize: 15, fontWeight: 700 }}>
+                Featured Developers
+              </h2>
+              <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>
+                Changes appear on the home page within its 300 s cache window.
+              </p>
+            </div>
+            {developersError && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => void loadDevelopers(developerPage)}
+              >
+                <RefreshCw size={14} /> Retry
+              </button>
+            )}
+          </div>
+
+          {developersLoading ? (
+            <div role="status" aria-label="Loading developers" style={{ display: "grid", gap: 10 }}>
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="skeleton" style={{ height: 44, borderRadius: "var(--radius-md)" }} />
+              ))}
+            </div>
+          ) : developersError ? (
+            <p role="alert" style={{ fontSize: 13, color: "#ef4444" }}>{developersError}</p>
+          ) : developers.length === 0 ? (
+            <p style={{ fontSize: 13, color: "var(--text-muted)", fontStyle: "italic" }}>
+              No developers found.
+            </p>
+          ) : (
+            <>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                {developers.map((developer) => (
+                  <li
+                    key={developer.id}
+                    style={{
+                      display: "flex", alignItems: "center", justifyContent: "space-between",
+                      gap: 12, padding: "12px 0", borderBottom: "1px solid var(--border-base)",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <div>
+                      <p style={{ fontWeight: 600, fontSize: 14 }}>{developer.name}</p>
+                      <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
+                        @{developer.username} · {developer.seniority} {developer.role}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${developer.featured ? "btn-primary" : "btn-ghost"}`}
+                      aria-pressed={developer.featured}
+                      aria-label={`Featured status for ${developer.name}`}
+                      disabled={featuredBusyId === developer.id}
+                      onClick={() => void handleToggleFeatured(developer)}
+                    >
+                      <Star size={14} fill={developer.featured ? "currentColor" : "none"} />
+                      {featuredBusyId === developer.id
+                        ? "Saving…"
+                        : developer.featured
+                          ? "Featured"
+                          : "Not featured"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {developerTotalPages > 1 && (
+                <div style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  gap: 12, marginTop: 16,
+                }}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={developerPage <= 1}
+                    onClick={() => void loadDevelopers(developerPage - 1)}
+                  >
+                    Previous page
+                  </button>
+                  <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                    Page {developerPage} of {developerTotalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={developerPage >= developerTotalPages}
+                    onClick={() => void loadDevelopers(developerPage + 1)}
+                  >
+                    Next page
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
 
         {/* Create skill form */}
         <div className="card" style={{ padding: 24, marginBottom: 28 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>Add New Skill</h2>
           <form onSubmit={handleCreate} style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
             <div style={{ flex: 1, minWidth: 180 }}>
-              <label style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}>
+              <label
+                htmlFor="new-skill-name"
+                style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}
+              >
                 Skill Name
               </label>
               <input
+                id="new-skill-name"
                 className="input"
                 placeholder="e.g. Rust, Docker, Next.js"
                 value={newName}
@@ -133,10 +482,14 @@ export default function AdminPage() {
               />
             </div>
             <div style={{ minWidth: 150 }}>
-              <label style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}>
+              <label
+                htmlFor="new-skill-category"
+                style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: 6 }}
+              >
                 Category
               </label>
               <select
+                id="new-skill-category"
                 className="input"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as SkillCategory)}
@@ -159,60 +512,259 @@ export default function AdminPage() {
         </div>
 
         {/* Skills catalogue grouped by category */}
-        {loading ? (
-          <div style={{ display: "grid", gap: 16 }}>
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="skeleton" style={{ height: 120, borderRadius: "var(--radius-lg)" }} />
-            ))}
+        <section aria-labelledby="skill-catalogue-heading">
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            gap: 12, marginBottom: 16,
+          }}>
+            <h2 id="skill-catalogue-heading" style={{ fontSize: 15, fontWeight: 700 }}>
+              Skill Catalogue
+            </h2>
+            {skillsError && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => void loadSkills()}
+              >
+                <RefreshCw size={14} /> Retry
+              </button>
+            )}
           </div>
-        ) : (
-          <div style={{ display: "grid", gap: 20 }}>
-            {grouped.map((group) => (
-              <div key={group.value} className="card" style={{ padding: 24 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-                  <span style={{
-                    width: 10, height: 10, borderRadius: "50%",
-                    background: group.color, flexShrink: 0,
-                  }} />
-                  <h3 style={{ fontSize: 14, fontWeight: 700 }}>
-                    {group.label}
-                  </h3>
-                  <span style={{
-                    fontSize: 11, color: "var(--text-muted)", fontWeight: 500,
-                    background: "var(--bg-elevated)", padding: "2px 8px",
-                    borderRadius: "var(--radius-full)",
-                  }}>
-                    {group.skills.length}
-                  </span>
-                </div>
-                {group.skills.length === 0 ? (
-                  <p style={{ fontSize: 13, color: "var(--text-muted)", fontStyle: "italic" }}>
-                    No skills in this category yet.
-                  </p>
-                ) : (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {group.skills.map((skill) => (
-                      <span
-                        key={skill.id}
-                        style={{
-                          display: "inline-flex", alignItems: "center", gap: 6,
-                          fontSize: 13, padding: "5px 12px",
-                          background: `${group.color}15`,
-                          color: group.color,
-                          border: `1px solid ${group.color}30`,
-                          borderRadius: "var(--radius-full)",
-                          fontWeight: 500,
-                        }}
-                      >
-                        {skill.name}
-                      </span>
-                    ))}
+
+          {skillsLoading ? (
+            <div role="status" aria-label="Loading skills" style={{ display: "grid", gap: 16 }}>
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="skeleton" style={{ height: 120, borderRadius: "var(--radius-lg)" }} />
+              ))}
+            </div>
+          ) : skillsError ? (
+            <p role="alert" style={{ fontSize: 13, color: "#ef4444" }}>{skillsError}</p>
+          ) : (
+            <div style={{ display: "grid", gap: 20 }}>
+              {grouped.map((group) => (
+                <div key={group.value} className="card" style={{ padding: 24 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+                    <span style={{
+                      width: 10, height: 10, borderRadius: "50%",
+                      background: group.color, flexShrink: 0,
+                    }} />
+                    <h3 style={{ fontSize: 14, fontWeight: 700 }}>
+                      {group.label}
+                    </h3>
+                    <span style={{
+                      fontSize: 11, color: "var(--text-muted)", fontWeight: 500,
+                      background: "var(--bg-elevated)", padding: "2px 8px",
+                      borderRadius: "var(--radius-full)",
+                    }}>
+                      {group.skills.length}
+                    </span>
                   </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+                  {group.skills.length === 0 ? (
+                    <p style={{ fontSize: 13, color: "var(--text-muted)", fontStyle: "italic" }}>
+                      No skills in this category yet.
+                    </p>
+                  ) : (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
+                      {group.skills.map((skill) => {
+                        const isEditing = editingId === skill.id;
+                        const isDeleting = deletingId === skill.id;
+                        const isBusy = actionBusyId === skill.id;
+                        const editPending =
+                          pendingEdit?.id === skill.id ? pendingEdit : null;
+
+                        if (isEditing) {
+                          return (
+                            <div
+                              key={skill.id}
+                              style={{
+                                flexBasis: "100%",
+                                padding: 12,
+                                borderRadius: "var(--radius-md)",
+                                border: "1px solid var(--border-base)",
+                                background: "var(--bg-elevated)",
+                              }}
+                            >
+                              {editPending ? (
+                                <div role="group" aria-label={`Confirm edit ${skill.name}`}>
+                                  <p style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                                    Confirm changes to &ldquo;{skill.name}&rdquo;
+                                  </p>
+                                  <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 10 }}>
+                                    {describePendingEdit(skill, editPending)}
+                                  </p>
+                                  <div style={{ display: "flex", gap: 8 }}>
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary btn-sm"
+                                      aria-label={`Confirm edit ${skill.name}`}
+                                      disabled={isBusy}
+                                      onClick={() => void confirmEdit()}
+                                    >
+                                      {isBusy ? "Saving…" : "Confirm edit"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-ghost btn-sm"
+                                      disabled={isBusy}
+                                      onClick={cancelEdit}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <form onSubmit={(e) => handleEditReview(e, skill)}>
+                                  <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end" }}>
+                                    <div style={{ flex: 1, minWidth: 180 }}>
+                                      <label
+                                        htmlFor={`edit-skill-name-${skill.id}`}
+                                        style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", display: "block", marginBottom: 4 }}
+                                      >
+                                        Skill name for {skill.name}
+                                      </label>
+                                      <input
+                                        id={`edit-skill-name-${skill.id}`}
+                                        className="input"
+                                        value={editName}
+                                        onChange={(e) => setEditName(e.target.value)}
+                                      />
+                                    </div>
+                                    <div style={{ minWidth: 150 }}>
+                                      <label
+                                        htmlFor={`edit-skill-category-${skill.id}`}
+                                        style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", display: "block", marginBottom: 4 }}
+                                      >
+                                        Category for {skill.name}
+                                      </label>
+                                      <select
+                                        id={`edit-skill-category-${skill.id}`}
+                                        className="input"
+                                        value={editCategory}
+                                        onChange={(e) => setEditCategory(e.target.value as SkillCategory)}
+                                      >
+                                        {CATEGORIES.map((c) => (
+                                          <option key={c.value} value={c.value}>{c.label}</option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                    <button
+                                      type="submit"
+                                      className="btn btn-primary btn-sm"
+                                      style={{ height: 40 }}
+                                    >
+                                      Save changes
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-ghost btn-sm"
+                                      style={{ height: 40 }}
+                                      onClick={cancelEdit}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </form>
+                              )}
+                            </div>
+                          );
+                        }
+
+                        if (isDeleting) {
+                          return (
+                            <div
+                              key={skill.id}
+                              role="group"
+                              aria-label={`Confirm delete ${skill.name}`}
+                              style={{
+                                flexBasis: "100%",
+                                padding: 12,
+                                borderRadius: "var(--radius-md)",
+                                border: "1px solid rgba(239,68,68,0.4)",
+                                background: "rgba(239,68,68,0.08)",
+                              }}
+                            >
+                              <p style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                                Delete &ldquo;{skill.name}&rdquo;?
+                              </p>
+                              <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 10 }}>
+                                This removes the skill from every developer profile that has it.
+                                Other skills and projects are not affected. This cannot be undone.
+                              </p>
+                              <div style={{ display: "flex", gap: 8 }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  aria-label={`Confirm delete ${skill.name}`}
+                                  disabled={isBusy}
+                                  onClick={() => void confirmDelete(skill)}
+                                >
+                                  {isBusy ? "Deleting…" : "Confirm delete"}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  disabled={isBusy}
+                                  onClick={cancelDelete}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <span
+                            key={skill.id}
+                            style={{
+                              display: "inline-flex", alignItems: "center", gap: 6,
+                              fontSize: 13, padding: "5px 8px 5px 12px",
+                              background: `${group.color}15`,
+                              color: group.color,
+                              border: `1px solid ${group.color}30`,
+                              borderRadius: "var(--radius-full)",
+                              fontWeight: 500,
+                            }}
+                          >
+                            {skill.name}
+                            <button
+                              type="button"
+                              aria-label={`Edit ${skill.name}`}
+                              title={`Edit ${skill.name}`}
+                              onClick={() => startEdit(skill)}
+                              style={{
+                                display: "inline-flex", alignItems: "center", justifyContent: "center",
+                                width: 24, height: 24, borderRadius: "50%",
+                                border: "none", background: "transparent",
+                                color: "inherit", cursor: "pointer",
+                              }}
+                            >
+                              <Pencil size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete ${skill.name}`}
+                              title={`Delete ${skill.name}`}
+                              onClick={() => startDelete(skill)}
+                              style={{
+                                display: "inline-flex", alignItems: "center", justifyContent: "center",
+                                width: 24, height: 24, borderRadius: "50%",
+                                border: "none", background: "transparent",
+                                color: "inherit", cursor: "pointer",
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* Stats */}
         <div style={{

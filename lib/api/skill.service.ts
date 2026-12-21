@@ -1,5 +1,5 @@
 import { fetchApi } from "./client";
-import type { ApiSkill } from "./types";
+import type { ApiMessageResponse, ApiSkill, ApiSkillUpdate } from "./types";
 
 export type SkillCategory =
 	| "LANGUAGE"
@@ -24,6 +24,19 @@ export const SkillService = {
 			method: "POST",
 			body: JSON.stringify(data),
 		});
+	},
+
+	/** Admin-only: update a skill name and/or category */
+	async update(id: string, data: ApiSkillUpdate): Promise<ApiSkill> {
+		return fetchApi(`/skill/${id}`, {
+			method: "PATCH",
+			body: JSON.stringify(data),
+		});
+	},
+
+	/** Admin-only: delete a skill and its profile assignments */
+	async remove(id: string): Promise<ApiMessageResponse> {
+		return fetchApi(`/skill/${id}`, { method: "DELETE" });
 	},
 
 	/** Assign skills to the authenticated developer */

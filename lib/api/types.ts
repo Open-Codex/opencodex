@@ -24,6 +24,9 @@ export type ApiDeveloperPublic = Schemas["DeveloperPublicProfileDto"];
 export type ApiDeveloperProfile = Schemas["DeveloperProfileDto"];
 export type ApiDeveloperOwn = Schemas["DeveloperOwnDto"];
 export type ApiPaginatedResponse = Schemas["DeveloperListResponseDto"];
+export type ApiDeveloperFeatured = Schemas["DeveloperFeaturedResponseDto"];
+export type ApiMessageResponse = Schemas["MessageResponseDto"];
+export type ApiSkillUpdate = Schemas["UpdateSkillDto"];
 
 // ── Enum maps ──
 

@@ -55,7 +55,7 @@ api.opencodex.app ── Cloudflare ── Oracle Cloud VPS ── NestJS + Neon
 | `/login` | `app/login/page.tsx` | Client | Form + `AuthContext`; password recovery marked coming soon |
 | `/register` | `app/register/page.tsx` | Client | Form + `AuthContext` |
 | `/dashboard` | `app/dashboard/page.tsx` | Client | Own profile, skills, projects |
-| `/admin` | `app/admin/page.tsx` | Client | Requires `systemRole === "ADMIN"` |
+| `/admin` | `app/admin/page.tsx` | Client | Requires `systemRole === "ADMIN"`; featured toggle and skill edit/delete (with confirmations) |
 | `/explore` | `app/explore/page.tsx` | Server + client results | Filters and grid fetched from the browser |
 | `/contact` | `app/contact/page.tsx` | Client | Contact form → `POST /api/contact` → EmailJS REST |
 | `/api/contact` | `app/api/contact/route.ts` | Route handler | Validates `{ name, email, subject, message }` and sends via EmailJS (server-only env) |
@@ -161,19 +161,22 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 23 spec files and **98 passing tests** (verified 2026-12-20): API client (including
+- 25 spec files and **107 passing tests** (verified 2026-12-20): API client (including
   cache modes), API type mapping (including summary payload defaults and unknown enum
   fallbacks), generated-types drift check (missing document, drift without modifying the
   file, unknown flags), public data helpers (cache options and error
-  propagation), developer service (filters including `remoteOk`, `getMe` and cache
-  options), `AuthContext`, `FilterSidebar` (filters, `aria-pressed`, collapsible group
+  propagation), developer service (filters including `remoteOk`, `getMe`, cache options
+  and admin featured toggle), skill service (admin update/delete), `AuthContext`,
+  `FilterSidebar` (filters, `aria-pressed`, collapsible group
   state and search label), `DeveloperGrid` (pagination keeps filters and marks the
   current page with `aria-current`), `ExploreResults` (loading, empty, error and retry),
   home featured states, profile error boundary, profile metadata (canonical, robots, OG
   URL and Twitter card), robots rules, sitemap (all profiles, featured priority and API
   fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the
   privacy and About pages), Consent Mode v2 defaults and the cookie consent banner
-  (accept/reject, stored choice, footer reopening and GA cookie cleanup), the dashboard
+  (accept/reject, stored choice, footer reopening and GA cookie cleanup), the admin
+  panel (featured toggle with feedback, edit/delete confirmations and cancel paths,
+  accessible alert on API error, non-admin redirect), the dashboard
   profile load, associated labels, pressed toggles, top error alert, keyboard skill
   suggestions, labelled remove actions, save payload with `avatarSeed` and availability
   `status`, editable seed, availability selector, clearing all skills, the contact flow (route handler validation including subject,
