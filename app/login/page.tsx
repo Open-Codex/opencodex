@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Code2, ArrowRight, AlertCircle } from "lucide-react";
-import { AuthService } from "@/lib/api/auth.service";
+import { Code2, ArrowRight, AlertCircle, Github } from "lucide-react";
+import { AuthService, getGithubLoginUrl } from "@/lib/api/auth.service";
 import { useAuth } from "@/components/providers/AuthContext";
 
 export default function LoginPage() {
@@ -82,6 +82,21 @@ export default function LoginPage() {
 					Sign in to your OpenCodex account
 				</p>
 
+				<a
+					href={getGithubLoginUrl()}
+					className="btn"
+					style={{
+						width: "100%",
+						padding: "12px 16px",
+						justifyContent: "center",
+						gap: 8,
+						marginBottom: 20,
+						textDecoration: "none",
+					}}
+				>
+					<Github size={18} /> Sign in with GitHub
+				</a>
+
 				<div
 					style={{
 						display: "flex",
@@ -98,7 +113,9 @@ export default function LoginPage() {
 							fontWeight: 500,
 							textTransform: "uppercase",
 						}}
-					></span>
+					>
+						or
+					</span>
 					<div className="divider" style={{ flex: 1 }}></div>
 				</div>
 

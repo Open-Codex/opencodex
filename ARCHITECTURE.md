@@ -133,6 +133,15 @@ Browser (explore results, dashboard, auth)
 6. Password recovery is not implemented; `/login` shows "Forgot password? Coming soon"
    and the workspace roadmap tracks it as standby. There is no reset endpoint or token
    model.
+7. GitHub OAuth (Step 46) is link + login only: `/login` offers "Sign in with GitHub"
+   (link to `${API_BASE}/auth/github/login`), and `/auth/github/callback` reads the
+   one-time exchange code from the URL fragment, posts it to `POST /auth/github/exchange`
+   and stores the returned JWT through `AuthContext.login()`. The dashboard "Connected
+   accounts" section starts the link flow with `POST /auth/github/link` (redirects the
+   browser to `authorizeUrl`) and unlinks with `DELETE /auth/github/link` after inline
+   confirmation. There is no GitHub button on `/register`; GitHub never creates accounts
+   or links by email. The frontend never sees GitHub tokens. `lib/github-oauth.ts` maps
+   callback/link errors to friendly messages.
 
 An XSS can read the token. There is no `Content-Security-Policy` in `next.config.ts`
 (Fase 3 tracks both).
@@ -172,12 +181,15 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 29 spec files and **128 passing tests** (verified 2026-12-21): API client (including
+- 32 spec files and **141 passing tests** (verified 2026-12-21): API client (including
   cache modes), API type mapping (including summary payload defaults and unknown enum
   fallbacks), generated-types drift check (missing document, drift without modifying the
   file, unknown flags), public data helpers (cache options and error
   propagation), developer service (filters including `remoteOk` and trimmed `search`,
   `getMe`, cache options and admin featured toggle), skill service (admin update/delete),
+  GitHub OAuth (helper error/feedback mapping and fragment/query parsing, auth service
+  exchange/link/unlink requests, callback page exchange/error/redirect states, login
+  GitHub button and dashboard connected accounts/inline unlink/redirect feedback),
   `AuthContext`, `FilterSidebar` (filters, `aria-pressed`, collapsible group
   state and search label), `DeveloperGrid` (pagination keeps filters and marks the
   current page with `aria-current`), `ExploreResults` (loading, empty, error and retry),
@@ -221,6 +233,9 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   `{{message}}`; missing settings make the route answer 502.
 - Rollback is Vercel’s deployment rollback or a revert commit; the versioned procedure
   lives in the workspace `../RUNBOOK.md`.
+- GitHub OAuth needs no new Vercel variables; the API must be deployed with its GitHub
+  OAuth env vars and callback URL first, and the browser reaches `/auth/github/*` through
+  `NEXT_PUBLIC_API_URL`.
 - `dev` mirrors `main`; it is not a deploy branch.
 
 ## 10. Conventions
@@ -236,6 +251,9 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   from `talent-api`'s `openapi.json`; `pnpm api-types:check` detects drift). Never edit
   the generated file by hand or hand-write response shapes in `lib/api/types.ts`: change
   the API DTO/Swagger and regenerate, then update the enum/UI mapping if needed.
+- GitHub OAuth UI helpers live in `lib/github-oauth.ts`; the login URL is built with
+  `getApiBaseUrl()`/`getGithubLoginUrl()`, and the callback page reads the exchange code
+  from the URL fragment (never from the query) before calling `AuthService.exchangeGithubCode`.
 - Enum display mapping lives in the frontend (`SENIORITY_MAP`, `STATUS_MAP`); the wire
   format is uppercase.
 - Use the Tailwind tokens and utility classes from `app/globals.css`; avoid new large

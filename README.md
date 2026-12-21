@@ -76,6 +76,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 The API must be running at `http://localhost:5000/api/v1`. The deployed API only accepts the production origins as CORS origins, so the local frontend cannot call `api.opencodex.app` directly.
 
+GitHub OAuth (link an existing account and sign in with GitHub) needs no new frontend variables: the login button and dashboard link flow use `NEXT_PUBLIC_API_URL` to reach `/auth/github/*` on the API. The GitHub OAuth App, callback URL and API secrets are configured on the API side (see `../RUNBOOK.md`).
+
 The contact form posts to the same-origin route handler `POST /api/contact`, which validates the fields and sends through the EmailJS REST API using those server-only variables (the `PUBLIC_` prefix is not `NEXT_PUBLIC_`, so Next.js does not inline them into client bundles). `EMAILJS_PRIVATE_KEY` is optional and, when present, is sent as `accessToken`; EmailJS strict mode for server-side API access requires it. In the EmailJS dashboard the email service must be connected and Account → Security must allow API access from server-side environments; the template must use `{{name}}`, `{{email}}`, `{{subject}}` and `{{message}}`.
 
 ## Scripts
@@ -95,7 +97,7 @@ The contact form posts to the same-origin route handler `POST /api/contact`, whi
 
 ## Testing
 
-- 29 spec files, **128 passing tests** (verified 2026-12-21): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping (including availability wire helpers and summary-payload defaults), generated-types drift check (missing document, drift without touching the file, unknown flags), public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk` and trimmed `search`, `getMe`, cache options, admin featured toggle), skill service (admin update/delete), `AuthContext` (hydration, expired token, logout), `FilterSidebar` (filters, `aria-pressed`, collapsible group state and technology search label), `DeveloperGrid` (pagination keeps filters and marks the current page with `aria-current`), `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary, profile metadata (canonical, robots, OG URL, Twitter card), developer card export (accessible button, mocked `html2canvas-pro` capture and download, loading state, empty fields, long-name truncation, skill cap, accessible error, profile integration and regression probes for truncation boundaries, filename sanitization, hostile-text escaping, SSR and SkillBadge sizes), robots rules, sitemap (all profiles, featured priority, API fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2 defaults and the cookie consent banner (accept/reject, stored choice, footer reopening and GA cookie cleanup), the admin panel (accessible Featured/Skills tabs with keyboard switching, 10-per-page developer list, submit-only search with clear/reset and pagination keeping the query, featured toggle with feedback, edit and delete confirmations with cancel/confirm paths, accessible alert on API failure, non-admin redirect), and the dashboard profile load, associated field labels, pressed toggles, top error alert, keyboard skill suggestions, labelled remove actions, save payload with `avatarSeed` and availability `status`, editable seed, availability selector and clearing all skills, the contact flow (route handler validation including subject, EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failure paths, page submit and error states) and the login password-recovery notice.
+- 32 spec files, **141 passing tests** (verified 2026-12-21): API client (Bearer header, `ApiError`, 204, `no-store` default and `next.revalidate`), type mapping (including availability wire helpers and summary-payload defaults), generated-types drift check (missing document, drift without touching the file, unknown flags), public data helpers (featured/profile cache options and error propagation), developer service (pagination, filters including `remoteOk` and trimmed `search`, `getMe`, cache options, admin featured toggle), skill service (admin update/delete), GitHub OAuth helpers (`lib/__tests__/github-oauth.test.ts`: callback error mapping, fragment/query parsing, link feedback; `auth.service.test.ts`: login URL, exchange/link/unlink requests; callback page success/error/redirect; login GitHub button; dashboard connected accounts, inline unlink confirmation and redirect feedback), `AuthContext` (hydration, expired token, logout), `FilterSidebar` (filters, `aria-pressed`, collapsible group state and technology search label), `DeveloperGrid` (pagination keeps filters and marks the current page with `aria-current`), `ExploreResults` (loading, empty, error and retry), home featured states, profile error boundary, profile metadata (canonical, robots, OG URL, Twitter card), developer card export (accessible button, mocked `html2canvas-pro` capture and download, loading state, empty fields, long-name truncation, skill cap, accessible error, profile integration and regression probes for truncation boundaries, filename sanitization, hostile-text escaping, SSR and SkillBadge sizes), robots rules, sitemap (all profiles, featured priority, API fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2 defaults and the cookie consent banner (accept/reject, stored choice, footer reopening and GA cookie cleanup), the admin panel (accessible Featured/Skills tabs with keyboard switching, 10-per-page developer list, submit-only search with clear/reset and pagination keeping the query, featured toggle with feedback, edit and delete confirmations with cancel/confirm paths, accessible alert on API failure, non-admin redirect), and the dashboard profile load, associated field labels, pressed toggles, top error alert, keyboard skill suggestions, labelled remove actions, save payload with `avatarSeed` and availability `status`, editable seed, availability selector and clearing all skills, the contact flow (route handler validation including subject, EmailJS payload, optional `EMAILJS_PRIVATE_KEY` → `accessToken` and failure paths, page submit and error states) and the login password-recovery notice.
 - Specs live in `__tests__/` next to the code under test. The default environment is `node`; a spec that touches the DOM opts in with `// @vitest-environment jsdom` as its first line.
 - `globals` is off: import `describe`/`it`/`expect` from `vitest` explicitly.
 - `allowOnly: false` makes a stray `.only` fail the suite instead of silently skipping tests.
@@ -106,8 +108,9 @@ The contact form posts to the same-origin route handler `POST /api/contact`, whi
 ```text
 app/                     App Router routes, layout, metadata, sitemap, robots
   api/contact/           Contact form route handler (EmailJS, server-only env)
+  auth/github/callback/  GitHub OAuth client callback (exchanges the one-time code)
   p/[username]/          Public developer profile
-  dashboard/             Authenticated profile, skills, projects
+  dashboard/             Authenticated profile, skills, projects, connected accounts
   admin/                 Admin panel: featured developers and skill catalogue moderation
 components/
   layout/                Navbar, Footer
@@ -117,6 +120,7 @@ components/
   providers/             AuthContext, theme provider
 lib/
   api/                   fetch wrapper, generated OpenAPI wire types and per-domain services
+  github-oauth.ts        GitHub OAuth callback/link feedback helpers and external navigation
   types.ts               UI domain types
   mock-actions.ts        Server-side cached public data helpers
 ```
@@ -135,7 +139,7 @@ Services in `lib/api/`:
 
 | Service | Responsibility |
 |---|---|
-| `auth.service.ts` | Login and registration |
+| `auth.service.ts` | Login, registration, GitHub OAuth code exchange and link/unlink |
 | `developer.service.ts` | Paginated directory, profile by username, featured, own-profile update, admin featured toggle |
 | `project.service.ts` | Project CRUD |
 | `skill.service.ts` | Catalogue, self-assignment, admin creation, editing and deletion |
@@ -149,7 +153,7 @@ generated file by hand. `lib/api/types.ts` aliases the generated schemas (`ApiDe
 `ApiDeveloperSummary`, `ApiProject`, `ApiSkill`, …), keeps the enum/UI mapping and
 `mapApiDeveloperToFrontend` (uppercase API enums → UI labels).
 
-> **Auth note:** the JWT is stored in `localStorage["oct_token"]` and route protection is client-side only. Do not treat it as server-enforced authorization.
+> **Auth note:** the JWT is stored in `localStorage["oct_token"]` and route protection is client-side only. Do not treat it as server-enforced authorization. GitHub sign-in is only for accounts already registered with email+password; there is no GitHub registration button. A linked developer can use either login method.
 
 ## Deployment
 
@@ -163,6 +167,8 @@ Vercel builds and deploys every push to `main`; pull requests get preview deploy
 | `PUBLIC_EMAILJS_TEMPLATE_ID` | Server route handler (`/api/contact` → EmailJS) |
 | `PUBLIC_EMAILJS_PUBLIC_KEY` | Server route handler (`/api/contact` → EmailJS) |
 | `EMAILJS_PRIVATE_KEY` | Server route handler (`/api/contact` → EmailJS `accessToken`, strict mode) |
+
+GitHub OAuth adds no Vercel variables: the frontend only needs `NEXT_PUBLIC_API_URL` pointing at the API, and the OAuth App/secret configuration lives on the API/VPS side.
 
 The deploy, rollback and environment procedure lives in the workspace runbook (`../RUNBOOK.md`).
 

@@ -15,13 +15,16 @@ import {
 	CheckCircle,
 	LogOut,
 	AlertCircle,
+	Github,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { DeveloperService } from "@/lib/api/developer.service";
+import { AuthService } from "@/lib/api/auth.service";
 import { ProjectService } from "@/lib/api/project.service";
 import { SkillService } from "@/lib/api/skill.service";
 import { ApiError, fetchApi } from "@/lib/api/client";
 import { availabilityFromApi, statusToApi, type ApiSkill } from "@/lib/api/types";
+import { githubLinkFeedback, navigateToExternalUrl } from "@/lib/github-oauth";
 
 const SENIORITIES = ["Junior", "Mid", "Senior", "Staff", "Lead", "Principal"];
 const ROLES = [
@@ -112,6 +115,14 @@ export default function DashboardPage() {
 	const [saved, setSaved] = useState(false);
 	const [error, setError] = useState("");
 	const [loadingProfile, setLoadingProfile] = useState(true);
+	const [githubLinked, setGithubLinked] = useState(false);
+	const [githubUsername, setGithubUsername] = useState<string | null>(null);
+	const [githubLoading, setGithubLoading] = useState(false);
+	const [githubFeedback, setGithubFeedback] = useState<{
+		type: "success" | "error";
+		message: string;
+	} | null>(null);
+	const [confirmUnlinkGithub, setConfirmUnlinkGithub] = useState(false);
 
 	// Redirect if unauthenticated
 	useEffect(() => {
@@ -124,6 +135,9 @@ export default function DashboardPage() {
 		setLoadingProfile(true);
 		try {
 			const myDev = await DeveloperService.getMe();
+
+			setGithubLinked(Boolean(myDev.githubLinked));
+			setGithubUsername(myDev.githubUsername ?? null);
 
 			setForm({
 				name: myDev.name ?? "",
@@ -200,6 +214,52 @@ export default function DashboardPage() {
 		// eslint-disable-next-line react-hooks/set-state-in-effect -- fetch in effect; no data layer until the test setup lands
 		if (user) loadProfile();
 	}, [user, loadProfile]);
+
+	useEffect(() => {
+		const feedback = githubLinkFeedback(window.location.search);
+		if (!feedback) return;
+		// Reads the OAuth redirect query on mount; window is unavailable during SSR.
+		// eslint-disable-next-line react-hooks/set-state-in-effect
+		setGithubFeedback(feedback);
+		window.history.replaceState(null, "", "/dashboard");
+	}, []);
+
+	const handleConnectGithub = async () => {
+		setGithubFeedback(null);
+		setGithubLoading(true);
+		try {
+			const { authorizeUrl } = await AuthService.startGithubLink();
+			navigateToExternalUrl(authorizeUrl);
+		} catch (e) {
+			setGithubFeedback({
+				type: "error",
+				message: e instanceof Error ? e.message : "Failed to connect GitHub",
+			});
+			setGithubLoading(false);
+		}
+	};
+
+	const handleUnlinkGithub = async () => {
+		setGithubFeedback(null);
+		setGithubLoading(true);
+		try {
+			await AuthService.unlinkGithub();
+			setGithubLinked(false);
+			setGithubUsername(null);
+			setConfirmUnlinkGithub(false);
+			setGithubFeedback({
+				type: "success",
+				message: "GitHub account unlinked.",
+			});
+		} catch (e) {
+			setGithubFeedback({
+				type: "error",
+				message: e instanceof Error ? e.message : "Failed to unlink GitHub",
+			});
+		} finally {
+			setGithubLoading(false);
+		}
+	};
 
 	const handleSave = async () => {
 		setError("");
@@ -779,6 +839,153 @@ export default function DashboardPage() {
 									/>
 								</div>
 							</div>
+						</div>
+
+						{/* Connected accounts */}
+						<div className="card" style={{ padding: 24, marginBottom: 20 }}>
+							<h2
+								style={{
+									fontSize: 15,
+									fontWeight: 700,
+									marginBottom: 16,
+									display: "flex",
+									alignItems: "center",
+									gap: 8,
+								}}
+							>
+								<Github size={16} /> Connected accounts
+							</h2>
+							{githubFeedback && (
+								<div
+									role={githubFeedback.type === "error" ? "alert" : "status"}
+									style={{
+										display: "flex",
+										alignItems: "center",
+										gap: 8,
+										padding: "10px 14px",
+										borderRadius: "var(--radius-md)",
+										background:
+											githubFeedback.type === "error"
+												? "rgba(239,68,68,0.1)"
+												: "rgba(34,197,94,0.1)",
+										border:
+											githubFeedback.type === "error"
+												? "1px solid rgba(239,68,68,0.3)"
+												: "1px solid rgba(34,197,94,0.3)",
+										color:
+											githubFeedback.type === "error"
+												? "#ef4444"
+												: "#22c55e",
+										fontSize: 13,
+										marginBottom: 16,
+									}}
+								>
+									{githubFeedback.type === "error" ? (
+										<AlertCircle size={15} />
+									) : (
+										<CheckCircle size={15} />
+									)}{" "}
+									{githubFeedback.message}
+								</div>
+							)}
+							{githubLinked ? (
+								<div
+									style={{
+										display: "flex",
+										alignItems: "center",
+										justifyContent: "space-between",
+										gap: 12,
+										flexWrap: "wrap",
+									}}
+								>
+									<div>
+										<div style={{ fontWeight: 600 }}>GitHub</div>
+										<div
+											style={{
+												fontSize: 13,
+												color: "var(--text-muted)",
+											}}
+										>
+											Connected as @{githubUsername}
+										</div>
+									</div>
+									{confirmUnlinkGithub ? (
+										<div
+											role="group"
+											aria-label="Confirm unlinking GitHub"
+											style={{
+												display: "flex",
+												alignItems: "center",
+												gap: 8,
+												flexWrap: "wrap",
+											}}
+										>
+											<span
+												style={{
+													fontSize: 13,
+													color: "var(--text-muted)",
+												}}
+											>
+												You will still be able to sign in with your password.
+											</span>
+											<button
+												type="button"
+												className="btn btn-sm"
+												onClick={() => setConfirmUnlinkGithub(false)}
+												disabled={githubLoading}
+											>
+												Cancel
+											</button>
+											<button
+												type="button"
+												className="btn btn-primary btn-sm"
+												onClick={handleUnlinkGithub}
+												disabled={githubLoading}
+											>
+												{githubLoading ? "Unlinking…" : "Confirm unlink"}
+											</button>
+										</div>
+									) : (
+										<button
+											type="button"
+											className="btn"
+											onClick={() => setConfirmUnlinkGithub(true)}
+											disabled={githubLoading}
+										>
+											Unlink GitHub
+										</button>
+									)}
+								</div>
+							) : (
+								<div
+									style={{
+										display: "flex",
+										alignItems: "center",
+										justifyContent: "space-between",
+										gap: 12,
+										flexWrap: "wrap",
+									}}
+								>
+									<p
+										style={{
+											fontSize: 13,
+											color: "var(--text-muted)",
+											margin: 0,
+										}}
+									>
+										Connect your GitHub account to sign in with GitHub. Your
+										email and password login keeps working.
+									</p>
+									<button
+										type="button"
+										className="btn btn-primary"
+										onClick={handleConnectGithub}
+										disabled={githubLoading}
+									>
+										{githubLoading ? "Connecting…" : "Connect GitHub"}
+									</button>
+								</div>
+							)}
 						</div>
 
 						{/* Skills */}

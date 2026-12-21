@@ -27,6 +27,7 @@ export type ApiPaginatedResponse = Schemas["DeveloperListResponseDto"];
 export type ApiDeveloperFeatured = Schemas["DeveloperFeaturedResponseDto"];
 export type ApiMessageResponse = Schemas["MessageResponseDto"];
 export type ApiSkillUpdate = Schemas["UpdateSkillDto"];
+export type ApiGithubAuthorizeUrl = Schemas["GithubAuthorizeUrlDto"];
 
 // ── Enum maps ──
 

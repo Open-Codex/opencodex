@@ -3,7 +3,11 @@ import type { Developer } from "@/lib/types";
 
 // The public profile schema has no `email`; the fixture accepts an optional
 // one so tests can prove the mapper drops fields outside the public contract.
-export type ApiDeveloperFixture = ApiDeveloperPublic & { email?: string };
+export type ApiDeveloperFixture = ApiDeveloperPublic & {
+	email?: string;
+	githubLinked?: boolean;
+	githubUsername?: string | null;
+};
 
 export function apiDeveloper(
 	overrides: Partial<ApiDeveloperFixture> = {},
