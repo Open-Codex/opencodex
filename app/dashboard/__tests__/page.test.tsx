@@ -627,4 +627,12 @@ describe("DashboardPage", () => {
 		);
 		expect(window.location.search).toBe("");
 	});
+
+	it("handles a linked GitHub account without a stored username", async () => {
+		stubApi({ githubLinked: true, githubUsername: null });
+		render(<DashboardPage />);
+
+		expect(await screen.findByText("Connected")).toBeInTheDocument();
+		expect(screen.queryByText(/connected as @$/i)).not.toBeInTheDocument();
+	});
 });

@@ -906,7 +906,9 @@ export default function DashboardPage() {
 												color: "var(--text-muted)",
 											}}
 										>
-											Connected as @{githubUsername}
+											{githubUsername
+												? `Connected as @${githubUsername}`
+												: "Connected"}
 										</div>
 									</div>
 									{confirmUnlinkGithub ? (
