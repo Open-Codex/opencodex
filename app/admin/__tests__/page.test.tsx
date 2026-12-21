@@ -43,6 +43,30 @@ const catalogueSkills = [
   { id: "skill-pg", name: "postgresql", category: "DATABASE" },
 ];
 
+const developerFixtures = [
+  {
+    id: "dev-1",
+    name: "Ada Lovelace",
+    username: "ada",
+    role: "Frontend Developer",
+    featured: false,
+  },
+  {
+    id: "dev-2",
+    name: "Grace Hopper",
+    username: "grace",
+    role: "Backend Developer",
+    featured: true,
+  },
+  ...Array.from({ length: 10 }, (_, index) => ({
+    id: `dev-${index + 3}`,
+    name: `Developer ${index + 3}`,
+    username: `dev-${index + 3}`,
+    role: `Platform Developer ${index + 3}`,
+    featured: false,
+  })),
+];
+
 function baseApi(
   endpoint: string,
   options?: RequestInit,
@@ -51,22 +75,27 @@ function baseApi(
     return Promise.resolve(catalogueSkills.map((skill) => ({ ...skill })));
   }
   if (endpoint.startsWith("/developer?")) {
+    const url = new URL(endpoint, "http://api.test");
+    const page = Number(url.searchParams.get("page") ?? "1");
+    const limit = Number(url.searchParams.get("limit") ?? "10");
+    const search = (url.searchParams.get("search") ?? "").trim().toLowerCase();
+    const matching = search
+      ? developerFixtures.filter((developer) =>
+          [developer.name, developer.username, developer.role].some((value) =>
+            value.toLowerCase().includes(search),
+          ),
+        )
+      : developerFixtures;
+    const start = (page - 1) * limit;
     return Promise.resolve({
-      data: [
-        apiDeveloper({
-          id: "dev-1",
-          name: "Ada Lovelace",
-          username: "ada",
-          featured: false,
-        }),
-        apiDeveloper({
-          id: "dev-2",
-          name: "Grace Hopper",
-          username: "grace",
-          featured: true,
-        }),
-      ],
-      meta: { total: 2, page: 1, lastPage: 1 },
+      data: matching.slice(start, start + limit).map((developer) =>
+        apiDeveloper(developer),
+      ),
+      meta: {
+        total: matching.length,
+        page,
+        lastPage: Math.ceil(matching.length / limit),
+      },
     });
   }
   if (
@@ -105,7 +134,23 @@ function stubApi() {
   fetchApi.mockImplementation(baseApi);
 }
 
+function developerRequests(): Array<Record<string, string>> {
+  return fetchApi.mock.calls
+    .map(([endpoint]) => String(endpoint))
+    .filter((endpoint) => endpoint.startsWith("/developer?"))
+    .map((endpoint) =>
+      Object.fromEntries(
+        new URL(endpoint, "http://api.test").searchParams.entries(),
+      ),
+    );
+}
+
+async function openSkillsTab(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("tab", { name: "Skills" }));
+}
+
 async function openEditForm(user: ReturnType<typeof userEvent.setup>) {
+  await openSkillsTab(user);
   await screen.findByText("typescript");
   await user.click(screen.getByRole("button", { name: "Edit typescript" }));
   const nameInput = screen.getByLabelText("Skill name for typescript");
@@ -126,7 +171,7 @@ describe("AdminPage", () => {
     stubApi();
   });
 
-  it("loads developers and skills and toggles featured with feedback", async () => {
+  it("loads developers and toggles featured with feedback", async () => {
     const user = userEvent.setup();
     render(<AdminPage />);
 
@@ -137,7 +182,6 @@ describe("AdminPage", () => {
     expect(
       screen.getByRole("button", { name: "Featured status for Grace Hopper" }),
     ).toHaveAttribute("aria-pressed", "true");
-    expect(await screen.findByText("typescript")).toBeInTheDocument();
 
     await user.click(adaToggle);
 
@@ -156,6 +200,100 @@ describe("AdminPage", () => {
     expect(
       screen.getByRole("button", { name: "Featured status for Ada Lovelace" }),
     ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("exposes accessible tabs and shows the skill catalogue only on the Skills tab", async () => {
+    const user = userEvent.setup();
+    render(<AdminPage />);
+
+    const featuredTab = screen.getByRole("tab", {
+      name: "Featured Developers",
+    });
+    const skillsTab = screen.getByRole("tab", { name: "Skills" });
+    expect(featuredTab).toHaveAttribute("aria-selected", "true");
+    expect(skillsTab).toHaveAttribute("aria-selected", "false");
+    expect(
+      screen.getByRole("tabpanel", { name: "Featured Developers" }),
+    ).toBeInTheDocument();
+    await screen.findByText("Ada Lovelace");
+    expect(screen.queryByText("Skill Catalogue")).not.toBeInTheDocument();
+    expect(screen.queryByText("typescript")).not.toBeInTheDocument();
+
+    featuredTab.focus();
+    await user.keyboard("{ArrowRight}");
+
+    expect(skillsTab).toHaveAttribute("aria-selected", "true");
+    expect(skillsTab).toHaveFocus();
+    expect(screen.getByRole("tabpanel", { name: "Skills" })).toBeInTheDocument();
+    expect(await screen.findByText("typescript")).toBeInTheDocument();
+    expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
+
+    await user.click(featuredTab);
+    expect(featuredTab).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.queryByText("typescript")).not.toBeInTheDocument();
+  });
+
+  it("loads ten developers per page and searches only on submit", async () => {
+    const user = userEvent.setup();
+    render(<AdminPage />);
+    await screen.findByText("Ada Lovelace");
+
+    expect(developerRequests()[0]).toMatchObject({ page: "1", limit: "10" });
+    expect(developerRequests()[0]).not.toHaveProperty("search");
+    expect(screen.getByText(/12 developers · Page 1 of 2/)).toBeInTheDocument();
+
+    const searchInput = screen.getByLabelText("Search developers");
+    await user.type(searchInput, "ada");
+    expect(developerRequests()).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    await waitFor(() => expect(developerRequests()).toHaveLength(2));
+    expect(developerRequests()[1]).toMatchObject({
+      page: "1",
+      limit: "10",
+      search: "ada",
+    });
+    expect(
+      await screen.findByText(/1 matching developer for "ada"/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.queryByText("Grace Hopper")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+
+    await waitFor(() => expect(developerRequests()).toHaveLength(3));
+    expect(developerRequests()[2]).toMatchObject({ page: "1", limit: "10" });
+    expect(developerRequests()[2]).not.toHaveProperty("search");
+    expect(await screen.findByText("Grace Hopper")).toBeInTheDocument();
+  });
+
+  it("paginates ten developers at a time and keeps the active search across pages", async () => {
+    const user = userEvent.setup();
+    render(<AdminPage />);
+    await screen.findByText("Ada Lovelace");
+
+    await user.type(screen.getByLabelText("Search developers"), "developer");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    expect(
+      await screen.findByText(/12 matching developers for "developer"/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+
+    await waitFor(() => {
+      expect(developerRequests().at(-1)).toMatchObject({
+        page: "2",
+        limit: "10",
+        search: "developer",
+      });
+    });
+    expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Previous page" }),
+    ).toBeEnabled();
   });
 
   it("requires confirmation before editing and cancel leaves the skill untouched", async () => {
@@ -226,6 +364,7 @@ describe("AdminPage", () => {
     const user = userEvent.setup();
     render(<AdminPage />);
 
+    await openSkillsTab(user);
     await screen.findByText("react");
     await user.click(screen.getByRole("button", { name: "Delete react" }));
 
