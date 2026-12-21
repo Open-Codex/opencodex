@@ -47,6 +47,9 @@ describe("AuthService GitHub helpers", () => {
 		await AuthService.startGithubLink();
 		expect(fetchMock.mock.calls[1][0]).toBe(`${API_URL}/auth/github/link`);
 		expect((fetchMock.mock.calls[1][1] as RequestInit).method).toBe("POST");
+		expect((fetchMock.mock.calls[1][1] as RequestInit).credentials).toBe(
+			"include",
+		);
 
 		await AuthService.unlinkGithub();
 		expect(fetchMock.mock.calls[2][0]).toBe(`${API_URL}/auth/github/link`);

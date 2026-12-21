@@ -50,6 +50,7 @@ export const AuthService = {
 	async startGithubLink(): Promise<ApiGithubAuthorizeUrl> {
 		return fetchApi<ApiGithubAuthorizeUrl>("/auth/github/link", {
 			method: "POST",
+			credentials: "include",
 		});
 	},
 
