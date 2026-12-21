@@ -8,21 +8,28 @@ const CATEGORY_COLORS: Record<Skill["category"], { bg: string; text: string }> =
   cloud:     { bg: "rgba(245,158,11,0.12)",  text: "#fbbf24" },
 };
 
+const SKILL_BADGE_SIZES = {
+  sm: { fontSize: "11px", padding: "2px 8px" },
+  md: { fontSize: "12px", padding: "3px 10px" },
+  lg: { fontSize: "18px", padding: "6px 14px" },
+};
+
 interface SkillBadgeProps {
   skill: Skill;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
 }
 
 export function SkillBadge({ skill, size = "md" }: SkillBadgeProps) {
   const colors = CATEGORY_COLORS[skill.category];
+  const sizing = SKILL_BADGE_SIZES[size];
   return (
     <span
       className="badge"
       style={{
         background: colors.bg,
         color: colors.text,
-        fontSize: size === "sm" ? "11px" : "12px",
-        padding: size === "sm" ? "2px 8px" : "3px 10px",
+        fontSize: sizing.fontSize,
+        padding: sizing.padding,
         border: `1px solid ${colors.text}22`,
       }}
     >

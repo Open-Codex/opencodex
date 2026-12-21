@@ -19,6 +19,7 @@
     "api-types:check": "node scripts/api-types.mjs --check"
   },
   "dependencies": {
+    "html2canvas-pro": "^2.6.8",
     "lucide-react": "^0.577.0",
     "next": "16.1.6",
     "next-themes": "^0.4.6",

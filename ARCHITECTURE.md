@@ -39,6 +39,7 @@ api.opencodex.app ── Cloudflare ── Oracle Cloud VPS ── NestJS + Neon
 | UI | React 19.2.3, TypeScript 5 strict, Tailwind CSS 4 |
 | Components | Local UI kit, `lucide-react`, `next-themes` |
 | Markdown | `react-markdown` + `remark-gfm` |
+| Card export | `html2canvas-pro` (dynamic import; 1200×630 card → 2400×1260 PNG) |
 | Data | Native `fetch` wrapper in `lib/api/`, no data library |
 | Tests | Vitest 5 + Testing Library 16; `node` default, `jsdom` per file |
 | Runtime | Node `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0`; pnpm 11.22.0 |
@@ -59,7 +60,7 @@ api.opencodex.app ── Cloudflare ── Oracle Cloud VPS ── NestJS + Neon
 | `/explore` | `app/explore/page.tsx` | Server + client results | Filters and grid fetched from the browser |
 | `/contact` | `app/contact/page.tsx` | Client | Contact form → `POST /api/contact` → EmailJS REST |
 | `/api/contact` | `app/api/contact/route.ts` | Route handler | Validates `{ name, email, subject, message }` and sends via EmailJS (server-only env) |
-| `/p/[username]` | `app/p/[username]/page.tsx` | Server | Public profile (cached 60 s) + route `error.tsx` |
+| `/p/[username]` | `app/p/[username]/page.tsx` | Server | Public profile (cached 60 s) + route `error.tsx`; sidebar hosts the Developer Card export client island |
 | `/sitemap.xml` | `app/sitemap.ts` | Server | Revalidates every 86400 s |
 | `/robots.txt` | `app/robots.ts` | Server | — |
 
@@ -73,6 +74,16 @@ prefix, so they never reach the browser) and, when set, `EMAILJS_PRIVATE_KEY` as
 `accessToken` for EmailJS strict mode. The public
 profile fetches the user’s README directly from `raw.githubusercontent.com` (only the
 `main` branch, no timeout).
+
+**Developer Card export:** `/p/[username]` mounts `components/profile/ExportDeveloperCard.tsx`
+(a client island). It renders an offscreen `1200×630` card (`aria-hidden`, fixed brand
+colors independent of the theme) with name, headline (seniority + role), avatar, up to 10
+skills and the public profile URL, and exports it on click through `html2canvas-pro`
+(dynamically imported, `scale: 2`, so the PNG is `2400×1260`) downloaded as
+`opencodex-<username>-card.png`. Long names/headlines truncate in JS, empty fields fall
+back to `@username`/`Developer` or are omitted, and failures show an accessible
+`role="alert"`. The dependency is `html2canvas-pro` instead of the roadmap’s
+`html2canvas` (declared deviation: same API, maintained fork with modern CSS support).
 
 ## 5. API access layer
 
@@ -161,7 +172,7 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 25 spec files and **111 passing tests** (verified 2026-12-21): API client (including
+- 29 spec files and **128 passing tests** (verified 2026-12-21): API client (including
   cache modes), API type mapping (including summary payload defaults and unknown enum
   fallbacks), generated-types drift check (missing document, drift without modifying the
   file, unknown flags), public data helpers (cache options and error
@@ -171,10 +182,15 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   state and search label), `DeveloperGrid` (pagination keeps filters and marks the
   current page with `aria-current`), `ExploreResults` (loading, empty, error and retry),
   home featured states, profile error boundary, profile metadata (canonical, robots, OG
-  URL and Twitter card), robots rules, sitemap (all profiles, featured priority and API
-  fallback), private route `noindex` metadata, privacy/analytics disclosure (GA4 on the
-  privacy and About pages), Consent Mode v2 defaults and the cookie consent banner
-  (accept/reject, stored choice, footer reopening and GA cookie cleanup), the admin
+  URL and Twitter card), developer card export (accessible button, mocked
+  `html2canvas-pro` capture and download, loading state, empty fields, long-name
+  truncation, skill cap, accessible error, profile integration and regression probes for
+  truncation boundaries, filename sanitization, hostile-text escaping, SSR and
+  SkillBadge sizes), robots rules, sitemap
+  (all profiles, featured priority and API fallback), private route `noindex` metadata,
+  privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2
+  defaults and the cookie consent banner (accept/reject, stored choice, footer reopening
+  and GA cookie cleanup), the admin
   panel (accessible tabs with arrow-key switching, 10-per-page developers, submit-only
   search with clear/reset and search kept across pages, featured toggle with feedback,
   edit/delete confirmations and cancel paths, accessible alert on API error, non-admin
