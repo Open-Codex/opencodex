@@ -55,6 +55,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/github/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Start GitHub OAuth login */
+        get: operations["startGithubLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/github/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Handle the GitHub OAuth callback */
+        get: operations["handleGithubCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/github/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange a GitHub OAuth redirect code for an access token */
+        post: operations["exchangeGithubCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/github/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start linking a GitHub account to the current developer */
+        post: operations["startGithubLink"];
+        /** Unlink the GitHub account from the current developer */
+        delete: operations["unlinkGithubAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/developer": {
         parameters: {
             query?: never;
@@ -367,6 +436,28 @@ export interface components {
              */
             password: string;
         };
+        GithubExchangeDto: {
+            /**
+             * @description Short-lived GitHub OAuth exchange code
+             * @example eyJwcm9wb3NlIjoiZXhjaGFuZ2UiLCJzdWIiOiIuLi4ifQ.signature
+             */
+            code: string;
+        };
+        GithubAuthorizeUrlDto: {
+            /**
+             * Format: uri
+             * @description GitHub OAuth authorization URL to redirect the browser to
+             * @example https://github.com/login/oauth/authorize?client_id=abc&redirect_uri=https%3A%2F%2Fapi.opencodex.app%2Fapi%2Fv1%2Fauth%2Fgithub%2Fcallback&state=xyz
+             */
+            authorizeUrl: string;
+        };
+        MessageResponseDto: {
+            /**
+             * @description Human-readable result message
+             * @example Skills updated successfully
+             */
+            message: string;
+        };
         SkillItem: {
             /**
              * @description Skill name
@@ -628,6 +719,16 @@ export interface components {
              * @example https://jane.dev
              */
             portfolioUrl?: string | null;
+            /**
+             * @description Whether a GitHub account is linked for OAuth login
+             * @example false
+             */
+            githubLinked: boolean;
+            /**
+             * @description Linked GitHub username
+             * @example jane-doe
+             */
+            githubUsername?: string | null;
             /**
              * @description Whether the developer is featured
              * @example false
@@ -951,6 +1052,16 @@ export interface components {
              */
             portfolioUrl?: string | null;
             /**
+             * @description Whether a GitHub account is linked for OAuth login
+             * @example false
+             */
+            githubLinked: boolean;
+            /**
+             * @description Linked GitHub username
+             * @example jane-doe
+             */
+            githubUsername?: string | null;
+            /**
              * @description Whether the developer is featured
              * @example false
              */
@@ -1042,13 +1153,6 @@ export interface components {
              * @enum {string}
              */
             category?: "LANGUAGE" | "FRAMEWORK" | "TOOL" | "DATABASE" | "CLOUD";
-        };
-        MessageResponseDto: {
-            /**
-             * @description Human-readable result message
-             * @example Skills updated successfully
-             */
-            message: string;
         };
         AssignSkillsDto: {
             /**
@@ -1286,6 +1390,155 @@ export interface operations {
                 };
             };
             /** @description Invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    startGithubLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirects to GitHub authorization */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    handleGithubCallback: {
+        parameters: {
+            query?: {
+                error?: unknown;
+                state?: unknown;
+                code?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirects to the frontend with the OAuth result */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exchangeGithubCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GithubExchangeDto"];
+            };
+        };
+        responses: {
+            /** @description Developer authenticated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponseDto"];
+                };
+            };
+            /** @description Invalid payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Invalid or expired exchange code */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    startGithubLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description GitHub authorization URL */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GithubAuthorizeUrlDto"];
+                };
+            };
+            /** @description Missing or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description GitHub OAuth is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    unlinkGithubAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description GitHub account unlinked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponseDto"];
+                };
+            };
+            /** @description Missing or invalid token */
             401: {
                 headers: {
                     [name: string]: unknown;

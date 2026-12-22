@@ -10,6 +10,7 @@ vi.mock("@/components/providers/AuthContext", () => ({
 	useAuth: () => ({ login: vi.fn() }),
 }));
 
+import { getGithubLoginUrl } from "@/lib/api/auth.service";
 import LoginPage from "../page";
 
 describe("LoginPage", () => {
@@ -22,5 +23,14 @@ describe("LoginPage", () => {
 			screen.queryByRole("link", { name: /forgot password/i }),
 		).not.toBeInTheDocument();
 		expect(document.querySelector('a[href="#"]')).toBeNull();
+	});
+
+	it("offers GitHub sign-in with the API OAuth start URL", () => {
+		render(<LoginPage />);
+
+		const githubLink = screen.getByRole("link", {
+			name: /sign in with github/i,
+		});
+		expect(githubLink).toHaveAttribute("href", getGithubLoginUrl());
 	});
 });

@@ -6,9 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiDeveloper } from "@/test/fixtures";
 import { ApiError } from "@/lib/api/client";
 
-const { push, fetchApi } = vi.hoisted(() => ({
+const { push, fetchApi, navigateToExternalUrl } = vi.hoisted(() => ({
 	push: vi.fn(),
 	fetchApi: vi.fn(),
+	navigateToExternalUrl: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -37,20 +38,37 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
 	return { ...actual, fetchApi };
 });
 
+vi.mock("@/lib/github-oauth", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@/lib/github-oauth")>();
+	return { ...actual, navigateToExternalUrl };
+});
+
 import DashboardPage from "../page";
 
-function stubApi() {
+function stubApi(
+	profileOverrides: Parameters<typeof apiDeveloper>[0] = {},
+) {
 	fetchApi.mockImplementation(
 		(endpoint: string, options?: RequestInit): Promise<unknown> => {
 			if (endpoint === "/developer/me" && options?.method !== "PATCH") {
 				return Promise.resolve(
 					apiDeveloper({
 						skills: [{ skill: { name: "TypeScript", category: "LANGUAGE" } }],
+						...profileOverrides,
 					}),
 				);
 			}
 			if (endpoint === "/developer/me" && options?.method === "PATCH") {
 				return Promise.resolve(apiDeveloper());
+			}
+			if (endpoint === "/auth/github/link" && options?.method === "POST") {
+				return Promise.resolve({
+					authorizeUrl:
+						"https://github.com/login/oauth/authorize?client_id=test&state=state-123",
+				});
+			}
+			if (endpoint === "/auth/github/link" && options?.method === "DELETE") {
+				return Promise.resolve({ message: "GitHub account unlinked" });
 			}
 			if (endpoint === "/skill/me" && options?.method === "POST") {
 				return Promise.resolve(undefined);
@@ -97,7 +115,9 @@ function stubApi() {
 describe("DashboardPage", () => {
 	beforeEach(() => {
 		push.mockClear();
+		navigateToExternalUrl.mockClear();
 		fetchApi.mockReset();
+		window.history.replaceState(null, "", "/");
 		stubApi();
 	});
 
@@ -538,5 +558,81 @@ describe("DashboardPage", () => {
 
 		const alert = await screen.findByRole("alert");
 		expect(alert).toHaveTextContent("Save failed");
+	});
+
+	it("starts GitHub linking from the connected accounts section", async () => {
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		expect(
+			screen.getByText(/connect your github account to sign in with github/i),
+		).toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: /connect github/i }));
+
+		await waitFor(() =>
+			expect(fetchApi).toHaveBeenCalledWith(
+				"/auth/github/link",
+				expect.objectContaining({ method: "POST" }),
+			),
+		);
+		expect(navigateToExternalUrl).toHaveBeenCalledWith(
+			"https://github.com/login/oauth/authorize?client_id=test&state=state-123",
+		);
+	});
+
+	it("unlinks GitHub only after inline confirmation", async () => {
+		stubApi({ githubLinked: true, githubUsername: "octocat" });
+		const user = userEvent.setup();
+		render(<DashboardPage />);
+
+		await screen.findByText(/connected as @octocat/i);
+		await user.click(screen.getByRole("button", { name: /unlink github/i }));
+
+		expect(
+			screen.getByRole("group", { name: /confirm unlinking github/i }),
+		).toBeInTheDocument();
+		expect(
+			fetchApi.mock.calls.some(
+				([endpoint, options]) =>
+					endpoint === "/auth/github/link" &&
+					(options as RequestInit | undefined)?.method === "DELETE",
+			),
+		).toBe(false);
+
+		await user.click(screen.getByRole("button", { name: /confirm unlink/i }));
+
+		await waitFor(() =>
+			expect(fetchApi).toHaveBeenCalledWith(
+				"/auth/github/link",
+				expect.objectContaining({ method: "DELETE" }),
+			),
+		);
+		expect(await screen.findByRole("status")).toHaveTextContent(
+			/GitHub account unlinked/i,
+		);
+		expect(
+			screen.getByRole("button", { name: /connect github/i }),
+		).toBeInTheDocument();
+	});
+
+	it("shows GitHub link feedback after returning from GitHub", async () => {
+		window.history.replaceState(null, "", "/dashboard?github=linked");
+		render(<DashboardPage />);
+
+		await screen.findByDisplayValue("Ada Lovelace");
+		expect(screen.getByRole("status")).toHaveTextContent(
+			/GitHub account connected/i,
+		);
+		expect(window.location.search).toBe("");
+	});
+
+	it("handles a linked GitHub account without a stored username", async () => {
+		stubApi({ githubLinked: true, githubUsername: null });
+		render(<DashboardPage />);
+
+		expect(await screen.findByText("Connected")).toBeInTheDocument();
+		expect(screen.queryByText(/connected as @$/i)).not.toBeInTheDocument();
 	});
 });

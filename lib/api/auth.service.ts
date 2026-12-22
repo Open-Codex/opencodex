@@ -1,5 +1,9 @@
-import { fetchApi } from "./client";
-import { seniorityToApi } from "./types";
+import { fetchApi, getApiBaseUrl } from "./client";
+import {
+	seniorityToApi,
+	type ApiGithubAuthorizeUrl,
+	type ApiMessageResponse,
+} from "./types";
 
 export interface LoginResponse {
 	access_token: string;
@@ -12,6 +16,10 @@ export interface RegisterPayload {
 	username: string;
 	seniority: string;
 	role: string;
+}
+
+export function getGithubLoginUrl(): string {
+	return `${getApiBaseUrl()}/auth/github/login`;
 }
 
 export const AuthService = {
@@ -29,6 +37,26 @@ export const AuthService = {
 				...data,
 				seniority: seniorityToApi(data.seniority),
 			}),
+		});
+	},
+
+	async exchangeGithubCode(code: string): Promise<LoginResponse> {
+		return fetchApi<LoginResponse>("/auth/github/exchange", {
+			method: "POST",
+			body: JSON.stringify({ code }),
+		});
+	},
+
+	async startGithubLink(): Promise<ApiGithubAuthorizeUrl> {
+		return fetchApi<ApiGithubAuthorizeUrl>("/auth/github/link", {
+			method: "POST",
+			credentials: "include",
+		});
+	},
+
+	async unlinkGithub(): Promise<ApiMessageResponse> {
+		return fetchApi<ApiMessageResponse>("/auth/github/link", {
+			method: "DELETE",
 		});
 	},
 };

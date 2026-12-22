@@ -1,6 +1,10 @@
 const API_BASE =
 	process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
 
+export function getApiBaseUrl(): string {
+	return API_BASE;
+}
+
 // ── Token helpers ──
 
 export function getToken(): string | null {
