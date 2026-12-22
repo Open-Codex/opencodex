@@ -25,11 +25,24 @@ const GENERIC_CALLBACK_ERROR =
 const GENERIC_LINK_ERROR =
 	"We couldn't connect your GitHub account. Please try again.";
 
+function lookupMessage(
+	messages: Record<string, string>,
+	key: string | null | undefined,
+): string | null {
+	if (!key) return null;
+	return Object.prototype.hasOwnProperty.call(messages, key)
+		? messages[key]
+		: null;
+}
+
 export function githubCallbackErrorMessage(
 	error: string | null | undefined,
 ): string {
 	if (!error) return GENERIC_CALLBACK_ERROR;
-	return GITHUB_CALLBACK_ERROR_MESSAGES[error] ?? GENERIC_CALLBACK_ERROR;
+	return (
+		lookupMessage(GITHUB_CALLBACK_ERROR_MESSAGES, error) ??
+		GENERIC_CALLBACK_ERROR
+	);
 }
 
 export function parseGithubCallbackParams(
@@ -65,7 +78,9 @@ export function githubLinkFeedback(
 		const reason = params.get("reason") ?? "";
 		return {
 			type: "error",
-			message: GITHUB_LINK_ERROR_MESSAGES[reason] ?? GENERIC_LINK_ERROR,
+			message:
+				lookupMessage(GITHUB_LINK_ERROR_MESSAGES, reason) ??
+				GENERIC_LINK_ERROR,
 		};
 	}
 

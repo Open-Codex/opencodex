@@ -23,6 +23,16 @@ describe("githubCallbackErrorMessage", () => {
 			/couldn't complete GitHub sign-in/i,
 		);
 	});
+
+	it("ignores inherited object properties in error keys", () => {
+		for (const key of ["__proto__", "constructor", "toString"]) {
+			const message = githubCallbackErrorMessage(key);
+			expect(typeof message).toBe("string");
+			expect(message).toBe(
+				"We couldn't complete GitHub sign-in. Please try again.",
+			);
+		}
+	});
 });
 
 describe("parseGithubCallbackParams", () => {
@@ -63,5 +73,17 @@ describe("githubLinkFeedback", () => {
 			"error",
 		);
 		expect(githubLinkFeedback("?page=2")).toBeNull();
+	});
+
+	it("ignores inherited object properties in link error reasons", () => {
+		for (const reason of ["__proto__", "constructor", "toString"]) {
+			expect(
+				githubLinkFeedback(`?github=error&reason=${reason}`),
+			).toEqual({
+				type: "error",
+				message:
+					"We couldn't connect your GitHub account. Please try again.",
+			});
+		}
 	});
 });
