@@ -181,7 +181,7 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 32 spec files and **141 passing tests** (verified 2026-12-21): API client (including
+- 32 spec files and **144 passing tests** (verified 2026-12-21): API client (including
   cache modes), API type mapping (including summary payload defaults and unknown enum
   fallbacks), generated-types drift check (missing document, drift without modifying the
   file, unknown flags), public data helpers (cache options and error
