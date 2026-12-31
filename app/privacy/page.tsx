@@ -37,12 +37,17 @@ const SECTIONS = [
       "We use Vercel for hosting (subject to Vercel's privacy policy) and Google Analytics 4 (Google LLC) to measure site traffic and usage only after you accept analytics cookies. Google Analytics processes usage data and cookie identifiers under Google's Privacy Policy (https://policies.google.com/privacy). You can also opt out of Google Analytics with the Google Analytics opt-out browser add-on (https://tools.google.com/dlpage/gaoptout). We do not integrate any advertising or other third-party tracking services.",
   },
   {
-    title: "7. Your Rights",
+    title: "7. GitHub Account Linking",
+    content:
+      "You can optionally link your GitHub account from your dashboard. When you do, we store your immutable GitHub numeric account ID, your GitHub username, and your GitHub OAuth access and refresh tokens encrypted at rest with AES-256-GCM. We use this data only to connect your account and let you sign in with GitHub; the link does not request access to your private repositories or grant any other GitHub scopes. GitHub tokens are never shown in your profile or included in API responses or logs. You can unlink GitHub at any time from Dashboard → Connected accounts by selecting Unlink GitHub and confirming; this removes the GitHub link and deletes the stored encrypted tokens, while your email and password login keeps working. You can also revoke the app's access from your GitHub account settings under Applications.",
+  },
+  {
+    title: "8. Your Rights",
     content:
       "Depending on your jurisdiction, you may have rights to access, correct, or delete your personal data. Contact us at privacy@opencodex.dev to exercise these rights.",
   },
   {
-    title: "8. Changes to This Policy",
+    title: "9. Changes to This Policy",
     content:
       "We may update this policy from time to time. Significant changes will be communicated via your registered email address. Continued use of the platform after changes constitutes acceptance.",
   },
@@ -64,7 +69,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p style={{ fontSize: 14, color: "var(--text-muted)" }}>
-            Last updated: December 16, 2026
+            Last updated: December 30, 2026
           </p>
         </div>
 

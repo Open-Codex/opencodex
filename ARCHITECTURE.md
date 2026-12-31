@@ -175,13 +175,15 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   Accept/Reject in `localStorage`, calls `gtag('consent', 'update', ...)`, clears `_ga*`
   cookies on reject/withdrawal and can be reopened from "Cookie settings" in the footer.
   The privacy policy and About page disclose the tag and consent flow (B-WEB-10, Step 36
-  plus consent follow-up).
+  plus consent follow-up). The privacy policy also discloses GitHub account linking
+  (immutable GitHub numeric account ID, username, encrypted access/refresh tokens,
+  purpose, and the Dashboard → Connected accounts → Unlink GitHub path).
 
 ## 8. Testing and CI
 
 - Vitest with `@vitejs/plugin-react`; `vitest.config.mts` resolves the `@/*` alias from
   `tsconfig.json` natively.
-- 32 spec files and **144 passing tests** (verified 2026-12-21): API client (including
+- 33 spec files and **145 passing tests** (verified 2026-12-30): API client (including
   cache modes), API type mapping (including summary payload defaults and unknown enum
   fallbacks), generated-types drift check (missing document, drift without modifying the
   file, unknown flags), public data helpers (cache options and error
@@ -200,7 +202,8 @@ An XSS can read the token. There is no `Content-Security-Policy` in `next.config
   truncation boundaries, filename sanitization, hostile-text escaping, SSR and
   SkillBadge sizes), robots rules, sitemap
   (all profiles, featured priority and API fallback), private route `noindex` metadata,
-  privacy/analytics disclosure (GA4 on the privacy and About pages), Consent Mode v2
+  privacy/analytics disclosure (GA4 on the privacy and About pages, plus GitHub linking
+  id/username/encrypted tokens/purpose/unlink disclosure), Consent Mode v2
   defaults and the cookie consent banner (accept/reject, stored choice, footer reopening
   and GA cookie cleanup), the admin
   panel (accessible tabs with arrow-key switching, 10-per-page developers, submit-only
